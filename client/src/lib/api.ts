@@ -15,7 +15,7 @@ export type ReviewStatus = "open" | "reviewed" | "confirmed" | "dismissed" | "in
 export type ReviewAction = "mark_reviewed" | "confirm" | "dismiss" | "inconclusive" | "needs_evidence" | "corrective_action" | "reopen" | "comment";
 export type AuditConfig = {
   large_multiple: number; large_min_amount: number; duplicate_window_days: number; duplicate_min_amount: number; document_threshold: number;
-  supporting_documents: boolean; round_amount_check: boolean; round_amount_min: number; policy_checks: boolean;
+  supporting_documents: boolean; round_amount_check: boolean; round_amount_min: number; policy_checks: boolean; fcas_check: boolean;
 };
 export type StageInfo = { key: string; label: string; status: "pending" | "running" | "done" | "skipped" | "failed"; started_at: string | null; duration_ms: number | null; detail: string | null };
 export type Outcome = { status: "action_required" | "review_recommended" | "clear"; label: string; headline: string };

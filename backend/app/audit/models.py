@@ -107,6 +107,7 @@ class AuditConfig(BaseModel):
     round_amount_check: Optional[bool] = None
     round_amount_min: Optional[float] = Field(default=None, ge=1000, le=1e12)
     policy_checks: Optional[bool] = None
+    fcas_check: Optional[bool] = None
 
 
 class AuditCreate(BaseModel):

@@ -10,8 +10,12 @@ import argparse
 import hashlib
 import json
 import platform
-import resource
 import time
+
+try:  # Unix-only; peak memory is not recorded on Windows
+    import resource
+except ImportError:  # pragma: no cover - platform dependent
+    resource = None
 from pathlib import Path
 
 import numpy as np
@@ -319,7 +323,7 @@ def run(source: Path, output_dir: Path):
     top[columns].to_csv(output_dir / "representative_fcas_flagged.csv", index=False)
     result["execution"] = {
         "wall_seconds": float(time.perf_counter() - start),
-        "max_rss_kb_process_peak": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss),
+        "max_rss_kb_process_peak": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) if resource else None,
     }
     (output_dir / "results.json").write_text(json.dumps(result, indent=2, default=str) + "\n")
     print(json.dumps(result, indent=2, default=str))

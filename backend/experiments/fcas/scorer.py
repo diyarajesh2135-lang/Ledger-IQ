@@ -171,9 +171,19 @@ class FCASModel:
 
         return source.map(natural_key)
 
-    def score(self, rows: pd.DataFrame) -> pd.DataFrame:
+    def score(self, rows: pd.DataFrame, in_sample: bool = False) -> pd.DataFrame:
+        """Score rows after the fitted history (default, as in the Phase 9B experiment).
+
+        ``in_sample=True`` scores the same period the model was fitted on, as an audit of one
+        statement does: the no-overlap check is skipped and velocity counts start empty, so each
+        row still only sees earlier rows of that period (causal within the period). The robust
+        statistics (median/MAD) include the scored rows, which is the purpose of using MAD:
+        a few outliers barely move them. Default behaviour is unchanged.
+        """
         if not self.fitted:
             raise RuntimeError("Fit FCASModel on historical data before scoring")
+        if in_sample:
+            self._velocity_events = defaultdict(deque)
         required = {"transaction_date", "transaction_amount", "customer_id"}
         missing = sorted(required - set(rows.columns))
         if missing:
@@ -185,7 +195,7 @@ class FCASModel:
         data["__amount"] = pd.to_numeric(data["transaction_amount"], errors="coerce")
         if data["__date"].isna().any():
             raise ValueError("FCAS scoring requires valid transaction dates")
-        if self.history_end is not None and len(data) and data["__date"].min() < self.history_end:
+        if not in_sample and self.history_end is not None and len(data) and data["__date"].min() < self.history_end:
             raise ValueError("FCAS evaluation must not precede the end of its training history")
         data["__tie"] = self._stable_tie_key(data)
         data["__ordinal"] = np.arange(len(data))

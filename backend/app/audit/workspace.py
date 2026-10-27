@@ -23,6 +23,7 @@ CONFIG_DEFAULTS: Dict[str, Any] = {
     "supporting_documents": False,  # R-DOC-01 opt-in
     "round_amount_check": False,    # R-RND-01 opt-in
     "round_amount_min": 50_000.0,
+    "fcas_check": False,            # R-TXN-05 opt-in (FCAS review prioritisation)
     "policy_checks": True,          # R-POL-01 (approved rules only)
 }
 CONFIG_LIMITS = {

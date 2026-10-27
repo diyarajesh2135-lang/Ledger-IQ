@@ -49,7 +49,7 @@ def seed(settings: Settings, *, organization_id: str, user_email: Optional[str])
     steps = []
     audit = existing or workspace.create_audit(settings, organization_id=organization_id, name=DEMO_AUDIT_NAME,
                                                period_start=DEMO_PERIOD[0], period_end=DEMO_PERIOD[1], dataset_id=None,
-                                               config=None, created_by=user_email)
+                                               config={"fcas_check": True}, created_by=user_email)
     audit_id = audit["audit_id"]
     workspace.log_activity(settings, organization_id, user_email, "audit_created", f"Loaded demo data: “{DEMO_AUDIT_NAME}”", "audit", audit_id, audit_id)
     steps.append("Created the demo audit for April 2025.")

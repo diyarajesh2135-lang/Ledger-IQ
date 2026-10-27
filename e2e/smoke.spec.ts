@@ -27,6 +27,9 @@ test("E2E-01: new organisation → demo audit → findings → report", async ({
   await expect(page).toHaveURL(/\/audits\/[^/]+$/);
   // The run is queued then completed by the backend worker; the workspace polls until done.
   await expect(page.getByRole("button", { name: "Generate report" })).toBeVisible({ timeout: 90_000 });
+  // The demo audit runs FCAS (R-TXN-05). On this statement the rows it ranks are already reported by
+  // R-TXN-01, so the check reports the overlap instead of repeating them.
+  await expect(page.getByRole("row", { name: /Unusual for this party \(FCAS\) R-TXN-05 .*already reported by R-TXN-01/ })).toBeVisible();
   await page.getByRole("tab", { name: /Findings/ }).click();
   await expect(page.getByRole("cell", { name: "High", exact: true }).first()).toBeVisible();
   // Record a review decision on the first finding; it is kept in the audit trail.

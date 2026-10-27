@@ -8,7 +8,7 @@ Bump the relevant version whenever behaviour changes:
   REPORT_TEMPLATE_VERSION — PDF layout (re-renders reports only, never re-runs audits)
 """
 ENGINE_VERSION = "2.1.0"
-RULESET_VERSION = "2026.10.4"  # .4: R-INV-03 duplicate scoring (normalised numbers, GSTIN rule, best-candidate fix)
+RULESET_VERSION = "2026.10.5"  # .4: R-INV-03 duplicate scoring; .5: R-TXN-05 (FCAS, opt-in)
 RESULT_SCHEMA_VERSION = "2"
 PROMPT_VERSIONS = {
     # v2: untrusted text is sanitised and "</" is escaped inside <data> blocks.

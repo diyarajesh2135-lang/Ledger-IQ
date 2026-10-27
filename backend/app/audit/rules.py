@@ -97,9 +97,17 @@ RULES: Dict[str, Dict[str, str]] = {
                  "limitations": "Sensitive to skewed data; read together with R-TXN-01."},
     "R-TXN-04": {"name": "Unusual pattern (statistical model)", "group": "Unusual transactions",
                  "purpose": "Low-priority pointer to transactions an Isolation Forest finds atypical.",
-                 "inputs": "Amount, timing and category features (needs at least 20 rows).",
+                 "inputs": "Amount, timing and category features (needs at least 10 rows).",
                  "criterion": "Isolation Forest marks the transaction as an outlier and no explicit rule above applies. LOW.",
                  "limitations": "Model signal only, not a determination of anything; confidence is low by design."},
+    "R-TXN-05": {"name": "Unusual for this party (FCAS)", "group": "Unusual transactions",
+                 "purpose": "Optional review prioritisation with the Financial Contextual Anomaly Score: robust (median/MAD) deviation of the amount "
+                            "for the account and for the same payee or payer, plus repeated payments to that party within 7 days.",
+                 "inputs": "Amount, date and payee/payer (counterparty, else the normalised description); at least 10 rows per direction. Enabled per audit.",
+                 "criterion": "FCAS = 0.40·amount + 0.30·party + 0.20·frequency + 0.10·time (time is 0 for date-only statements). Reported when FCAS ≥ 0.5 "
+                              "and the transaction is in the top 5% of its direction, unless R-TXN-01..04 already reported it. LOW below 0.75, MEDIUM from 0.75.",
+                 "limitations": "Unsupervised ranking with provisional thresholds; not a fraud probability. Evaluated only on a synthetic benchmark "
+                                "(experiments/statement_anomaly)."},
     "R-DUP-01": {"name": "Possible duplicate payment", "group": "Duplicates",
                  "purpose": "Catch the same payee being paid the same amount twice in a short window.",
                  "inputs": "Payment dates, descriptions and amounts.",
@@ -384,6 +392,55 @@ def transaction_findings(scored: pd.DataFrame, cfg: Optional[Dict[str, Any]] = N
                         + (" and an Isolation Forest model." if use_model else ". (Too few rows for the statistical model.)"),
                         len(findings))
     return findings, check
+
+
+def fcas_findings(scored: pd.DataFrame, already_reported: Iterable[int]) -> Tuple[List[Finding], CheckResult]:
+    """R-TXN-05: FCAS review prioritisation (optional). Rows already reported by R-TXN-01..04 are not repeated."""
+    from app.services import fcas_statement as fcas
+
+    name = "Unusual for this party (FCAS)"
+    if scored.empty:
+        return [], CheckResult(["R-TXN-05"], name, "skipped", "No transactions.")
+    result = fcas.score_statement(scored)
+    if result["fcas_score"].isna().all():
+        return [], CheckResult(["R-TXN-05"], name, "skipped", f"FCAS needs at least {fcas.MIN_ROWS} payments or receipts with dates.")
+    reported = set(int(r) for r in already_reported)
+    findings: List[Finding] = []
+    overlap = 0
+    for idx, s in result[result["fcas_flagged"] == True].iterrows():  # noqa: E712 - object column
+        row = scored.loc[idx]
+        if int(row["row_id"]) in reported:
+            overlap += 1
+            continue
+        ref = _txn_ref(row)
+        amount = abs(float(row["amount"]))
+        score = float(s["fcas_score"])
+        why = fcas.describe(s)
+        party = s["fcas_peer_key"]
+        evidence = [
+            _evidence("observed", "Transaction", f"{ref['date'] or 'no date'} · {_short(ref['description'])} · {format_inr(amount)}", {"type": "transaction", "row_id": ref["row_id"]}),
+            _evidence("calculated", "FCAS score (0–1)", f"{score:.2f}"),
+            _evidence("calculated", "Amount vs the account (robust deviation)", f"{float(s['fcas_robust_amount']):.2f}"),
+            _evidence("calculated", f"Amount vs '{party}' ({int(s['fcas_peer_n'])} rows, typical {format_inr(float(s['fcas_peer_median']))})",
+                      f"{float(s['fcas_peer']):.2f}" + ("" if s["fcas_peer_available"] else " (too few rows for this party: account-level value used)")),
+            _evidence("calculated", f"Other payments to this party in the previous {fcas.VELOCITY_DAYS} days", str(int(s["fcas_velocity_count"]))),
+        ]
+        findings.append(Finding(
+            finding_id=f"FCAS-{ref['row_id']}", rule_id="R-TXN-05", category="transaction",
+            title=f"{_short(ref['description'], 48)}: {format_inr(amount)} is unusual for this party",
+            explanation=f"This {'payment' if float(row['amount']) < 0 else 'receipt'} was ranked for review because it is {why}.",
+            severity="MEDIUM" if score >= 0.75 else "LOW", status="needs_review", confidence="low",
+            confidence_reason="Unsupervised ranking score with provisional thresholds; it says what to look at first, not that anything is wrong.",
+            reasoning=f"FCAS {score:.2f} (≥ {fcas.MIN_SCORE:g} and in the top {fcas.REVIEW_BUDGET:.0%} of its direction). Components: "
+                      f"amount {float(s['fcas_robust_amount']):.2f}, party {float(s['fcas_peer']):.2f}, frequency {float(s['fcas_velocity']):.2f}.",
+            recommended_action="Check the invoice or approval for this transaction and whether the amount or frequency is expected for this party.",
+            evidence=evidence, source_refs=[{"type": "transaction", "row_id": ref["row_id"]}],
+            amount=round(amount, 2), date=ref["date"], transactions=[ref], rule_hits=["R-TXN-05"],
+        ))
+    note = f" {overlap} more were already reported by R-TXN-01..04." if overlap else ""
+    status = "flagged" if findings else "passed"
+    detail = f"{len(findings)} transaction(s) ranked for review by FCAS.{note}" if findings else f"No transaction above the FCAS review threshold.{note}"
+    return findings, CheckResult(["R-TXN-05"], name, status, detail, len(findings))
 
 
 def duplicate_payment_findings(scored: pd.DataFrame, cfg: Optional[Dict[str, Any]] = None, exclude_groups: Optional[List[set]] = None) -> Tuple[List[Finding], CheckResult]:

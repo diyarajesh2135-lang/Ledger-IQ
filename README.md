@@ -92,7 +92,8 @@ Each rule's purpose, inputs, criterion and limitations are recorded in `app/audi
 | R-PER-01 | Transactions outside the audit period are listed and excluded from every other check | A period is set |
 | R-TXN-01 | Amount ≥ N× the median of the same direction and above a minimum (defaults 5× and ₹10,000) | Always |
 | R-TXN-02/03 | ≥ 3σ from the category mean or from all receipts/payments | Always |
-| R-TXN-04 | Isolation Forest outlier (LOW, low confidence) | 20 or more rows |
+| R-TXN-04 | Isolation Forest outlier (LOW, low confidence) | 10 or more rows |
+| R-TXN-05 | **FCAS** review score: robust (median/MAD) deviation for the account and for the same payee or payer, plus repeat payments within 7 days. Reported when ≥ 0.5 and in the top 5% of its direction; rows already reported by R-TXN-01..04 are not repeated. See `docs/fcas/FCAS_IN_LEDGERIQ.md`. | Enabled in the audit settings (on in the demo audit); at least 10 rows per direction |
 | R-DUP-02 | Exact duplicate rows (date, amount, description, reference) | Always |
 | R-DUP-01 | Same payee and amount within a window (default 7 days, ≥ ₹1,000); clusters already reported by R-DUP-02 are not repeated | Always |
 | R-REF-02 | Same reference on transactions with a different date or amount | The file has references |

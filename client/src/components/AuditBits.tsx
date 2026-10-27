@@ -108,6 +108,7 @@ export function AuditSettingsDialog({ open, audit, onClose, onSaved }: { open: b
           <Checkbox checked={cfg.policy_checks} onChange={(v) => set("policy_checks", v)} label="Apply approved policy rules (R-POL-01)" hint="Only rules approved on the Policies page are used." />
           <Checkbox checked={cfg.supporting_documents} onChange={(v) => set("supporting_documents", v)} label="Require an invoice for payments above the document threshold (R-DOC-01)" hint="Useful once your invoices are uploaded." />
           <Checkbox checked={cfg.round_amount_check} onChange={(v) => set("round_amount_check", v)} label="List large round-amount payments (R-RND-01)" hint="A prompt to check support; round amounts are often legitimate." />
+          <Checkbox checked={cfg.fcas_check} onChange={(v) => set("fcas_check", v)} label="Rank payments that are unusual for their party (R-TXN-05, FCAS)" hint="Compares each amount with what is usually paid to the same party and flags bursts of payments. A review priority, not proof of a problem." />
         </div>
         <p className="text-[12px] text-muted">Changing the period or a threshold marks the current result as out of date; the next run produces a new result and keeps the old one in History.</p>
         <ErrorText>{error}</ErrorText>

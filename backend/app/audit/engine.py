@@ -260,6 +260,13 @@ class AuditEngine:
                               rules.missing_reference_findings(scored, float(options["document_threshold"]))):
                 findings += fs
                 checks.append(check)
+            if options["fcas_check"]:
+                txn_rows = {t["row_id"] for f in findings if f.rule_id in ("R-TXN-01", "R-TXN-02", "R-TXN-03", "R-TXN-04") for t in f.transactions}
+                fs, check = rules.fcas_findings(scored, txn_rows)
+                findings += fs
+                checks.append(check)
+            else:
+                checks.append(rules.CheckResult(["R-TXN-05"], "Unusual for this party (FCAS)", "skipped", "Optional check, not enabled for this audit."))
             if options["round_amount_check"]:
                 fs, check = rules.round_amount_findings(scored, float(options["round_amount_min"]))
                 findings += fs
