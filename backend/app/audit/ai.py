@@ -24,6 +24,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from app.audit.versions import PROMPT_VERSIONS
 from app.services.llm_provider import JSONCompletion, LLMProvider
+from app.services.prompt_security_service import json_for_prompt, sanitize_document_text
 
 SYSTEM = (
     "You assist a chartered accountant reviewing a small business's books. "
@@ -44,8 +45,8 @@ def policy_scope_messages(sentence: str, document_name: str, transactions: List[
     user = (
         "A company policy states a requirement for amounts in a band. Decide, for each payment, whether it is the kind of "
         "spend that the policy sentence covers. Judge only from the sentence and the payment description.\n\n"
-        f"<data name=\"policy\" document=\"{document_name}\">{sentence}</data>\n"
-        f"<data name=\"payments\">{json.dumps(rows, ensure_ascii=False)}</data>\n\n"
+        f"<data name=\"policy\" document=\"{sanitize_document_text(document_name).replace(chr(34), chr(39))}\">{sanitize_document_text(sentence)}</data>\n"
+        f"<data name=\"payments\">{json_for_prompt(rows)}</data>\n\n"
         "Return JSON: {\"in_scope\": [ids], \"out_of_scope\": [ids], \"unclear\": [ids], "
         "\"rationale\": \"one or two sentences explaining the distinction you applied\"}. "
         "Every payment id must appear in exactly one list."
@@ -135,7 +136,7 @@ def summary_messages(facts: Dict[str, Any]) -> List[Dict[str, str]]:
     user = (
         "Write a short executive summary of this audit for a business owner, in plain English. "
         "Use only the facts provided. Do not introduce any number that is not in the facts.\n\n"
-        f"<data name=\"audit_facts\">{json.dumps(facts, ensure_ascii=False)}</data>\n\n"
+        f"<data name=\"audit_facts\">{json_for_prompt(facts)}</data>\n\n"
         "Return JSON: {\"summary\": \"2-4 sentences\", \"priorities\": [{\"action\": \"what to do\", \"finding_ids\": [\"ids from the facts\"]}]} "
         "with at most 4 priorities, most important first."
     )

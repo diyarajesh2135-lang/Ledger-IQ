@@ -9,7 +9,7 @@ request/response contracts.
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 # ---------------------------------------------------------------------------
@@ -50,14 +50,65 @@ class RetrievedChunk(BaseModel):
 # ---------------------------------------------------------------------------
 # Query
 # ---------------------------------------------------------------------------
+FINANCIAL_CONTEXT_MAX_KEYS = 50
+FINANCIAL_CONTEXT_MAX_LIST = 50
+FINANCIAL_CONTEXT_MAX_TEXT = 500
+FINANCIAL_CONTEXT_MAX_BYTES = 8_000
+
+
+def _validate_financial_context(value: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Flat, bounded, finite metrics only. The caller supplies them, so they are never trusted
+    as LedgerIQ records; they are quoted to the model as unverified input."""
+    import json
+    import math
+
+    if value is None:
+        return None
+    if len(value) > FINANCIAL_CONTEXT_MAX_KEYS:
+        raise ValueError(f"financial_context may contain at most {FINANCIAL_CONTEXT_MAX_KEYS} keys")
+
+    def scalar(v: Any, where: str) -> Any:
+        if v is None or isinstance(v, bool):
+            return v
+        if isinstance(v, (int, float)):
+            if not math.isfinite(float(v)):
+                raise ValueError(f"financial_context.{where} must be a finite number")
+            return v
+        if isinstance(v, str):
+            if len(v) > FINANCIAL_CONTEXT_MAX_TEXT:
+                raise ValueError(f"financial_context.{where} is longer than {FINANCIAL_CONTEXT_MAX_TEXT} characters")
+            return v
+        raise ValueError(f"financial_context.{where} must be a number, text, boolean, null or a list of those")
+
+    clean: Dict[str, Any] = {}
+    for key, v in value.items():
+        if not isinstance(key, str) or not 0 < len(key) <= 64:
+            raise ValueError("financial_context keys must be 1–64 characters")
+        if isinstance(v, list):
+            if len(v) > FINANCIAL_CONTEXT_MAX_LIST:
+                raise ValueError(f"financial_context.{key} may contain at most {FINANCIAL_CONTEXT_MAX_LIST} items")
+            clean[key] = [scalar(item, key) for item in v]
+        else:
+            clean[key] = scalar(v, key)
+    if len(json.dumps(clean, ensure_ascii=False)) > FINANCIAL_CONTEXT_MAX_BYTES:
+        raise ValueError(f"financial_context is larger than {FINANCIAL_CONTEXT_MAX_BYTES} characters")
+    return clean
+
+
 class RAGQueryRequest(BaseModel):
-    question: str = Field(..., min_length=3, description="Natural-language audit/finance question.")
+    question: str = Field(..., min_length=3, max_length=2000, description="Natural-language audit/finance question.")
     top_k: int = Field(default=5, ge=1, le=20)
     financial_context: Optional[Dict[str, Any]] = Field(
         default=None,
-        description="Optional structured metrics (e.g. from the /analysis pipeline) "
-                    "to ground the answer in the user's actual financial data.",
+        description="Optional caller-supplied metrics (flat; numbers, text, booleans or short lists). "
+                    "They are NOT verified against LedgerIQ records and are labelled as unverified "
+                    "to the model; numbers in an answer must appear in the documents, the question or here.",
     )
+
+    @field_validator("financial_context")
+    @classmethod
+    def _check_financial_context(cls, value):
+        return _validate_financial_context(value)
 
 
 class RAGQueryResponse(BaseModel):

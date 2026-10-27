@@ -11,9 +11,10 @@ ENGINE_VERSION = "2.1.0"
 RULESET_VERSION = "2026.10.3"
 RESULT_SCHEMA_VERSION = "2"
 PROMPT_VERSIONS = {
-    "policy_scope": "policy-scope.v1",
-    "summary": "executive-summary.v1",
-    "assistant": "assistant-answer.v1",
+    # v2: untrusted text is sanitised and "</" is escaped inside <data> blocks.
+    "policy_scope": "policy-scope.v2",
+    "summary": "executive-summary.v2",
+    "assistant": "assistant-answer.v2",
 }
 REPORT_TEMPLATE_VERSION = "report.v3"
 # Shape of a saved report snapshot (the frozen view a report is rendered from).

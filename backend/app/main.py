@@ -28,6 +28,8 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    from app.services.auth_service import assert_production_secrets
+    assert_production_secrets(settings)
     version = db.migrate(settings)
     interrupted = audit_store.mark_interrupted(settings)
     from app.audit.workspace import backfill_legacy_audits

@@ -32,7 +32,7 @@ from app.db import connect
 from app.logging_config import get_logger
 from app.services import knowledge_base
 from app.services.llm_provider import LLMProvider
-from app.services.prompt_security_service import detect_prompt_injection
+from app.services.prompt_security_service import detect_prompt_injection, json_for_prompt
 
 logger = get_logger(__name__)
 
@@ -662,8 +662,8 @@ def _llm_messages(message: str, a: Answer, history: List[Dict[str, str]]) -> Lis
     for turn in history[-4:]:
         msgs.append({"role": turn["role"], "content": turn["content"][:800]})
     msgs.append({"role": "user", "content":
-                 f"Question: {message}\n\n<data name=\"sources\">{json.dumps(sources, ensure_ascii=False)}</data>\n"
-                 f"<data name=\"computed\">{json.dumps(blocks, ensure_ascii=False)}</data>\n\n"
+                 f"Question: {message}\n\n<data name=\"sources\">{json_for_prompt(sources)}</data>\n"
+                 f"<data name=\"computed\">{json_for_prompt(blocks)}</data>\n\n"
                  "Answer from these sources only."})
     return msgs
 

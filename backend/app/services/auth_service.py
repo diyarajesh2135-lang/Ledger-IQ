@@ -148,6 +148,15 @@ def _secret(settings: Settings) -> str:
         return _DEV_SECRET
 
 
+def assert_production_secrets(settings: Settings) -> None:
+    """Refuse to start in production without a real JWT secret (never fall back to a dev secret)."""
+    if settings.ENVIRONMENT.lower() != "production":
+        return
+    configured = (settings.JWT_SECRET_KEY or "").strip()
+    if configured in _PLACEHOLDER_SECRETS or configured == _DEV_SECRET or len(configured) < 32:
+        raise RuntimeError("JWT_SECRET_KEY must be set to a random value of at least 32 characters in production.")
+
+
 def _safe_user(record: Dict[str, Any]) -> Dict[str, Any]:
     return {key: record[key] for key in ("user_id", "email", "organization_id", "role", "is_active", "created_at")}
 
