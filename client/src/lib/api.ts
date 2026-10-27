@@ -103,7 +103,8 @@ export type TxnQuery = { q?: string; date_from?: string; date_to?: string; min_a
 export type TxnDetail = { transaction: Txn & { raw: Record<string, string> | null }; findings: Array<{ finding_id: string; title: string; severity: Severity; rule_id: string; status: string }>; related: Array<Txn & { why: string }> };
 export type Reconciliation = {
   invoices: Array<{ invoice_id: string; filename?: string; vendor?: string | null; invoice_number?: string | null; invoice_date?: string | null; total_amount?: number | null; currency?: string;
-    in_period: boolean | null; validation?: string | null; status: string; label: string; match_score?: number; matched_row_id?: number | null;
+    in_period: boolean | null; validation?: string | null; review_status?: string | null; duplicate_status?: string | null;
+    status: string; label: string; match_score?: number; matched_row_id?: number | null;
     matched?: { date: string | null; description: string | null; amount: number | null } | null; discrepancies?: string[]; signals?: Array<{ name: string; score: number; detail: string }> }>;
   counts: Record<string, number>; total: number; note: string;
 };
@@ -184,6 +185,20 @@ export type Diagnostics = {
 };
 export type SecurityEvent = { event_id: string; timestamp: string; event_type: string; resource?: string | null; result: string; reason?: string | null };
 export type SecuritySummary = { total_events: number; blocked_attempts: number; failed_authentication_count: number; rate_limit_events: number; prompt_injection_events: number };
+export type InvoiceField = { value: string | number | null; confidence: number; verification_status: string; reasons: string[]; source?: string | null;
+  candidates: string[]; original_value?: string | number | null; corrected_by?: string | null; corrected_at?: string | null };
+export type InvoiceIssue = { code?: string | null; field?: string | null; fields: string[]; severity: "ERROR" | "WARNING" | "PASS"; message: string };
+export type DuplicateResult = { invoice_id: string; status: string; duplicate_score: number; matched_invoice_id?: string | null; explanation: string };
+export type InvoiceDetail = {
+  invoice_id: string; filename: string; status: "UPLOADED" | "OCR_COMPLETE" | "EXTRACTED" | "VALIDATED" | "NEEDS_REVIEW" | "REVIEWED";
+  text_source?: string | null; file_sha256?: string | null; uploaded_at?: string | null; reviewed_by?: string | null; reviewed_at?: string | null;
+  extracted: (Record<string, unknown> & { field_confidence: Record<string, InvoiceField>; line_items: Array<{ description: string; quantity?: number | null; unit_price?: number | null; amount?: number | null }> }) | null;
+  validation: { status: "PASS" | "WARNING" | "ERROR"; issues: InvoiceIssue[]; checks: Record<string, unknown> } | null;
+  duplicate: DuplicateResult | null;
+  history: Array<{ at: string; by: string | null; changes: Array<{ field: string; from: unknown; to: unknown }>; confirmed: boolean; note?: string | null; validation_status: string }>;
+};
+export type InvoiceUpload = { invoice_id: string; filename: string; status: InvoiceDetail["status"]; message: string; validation_status?: string | null; text_source?: string | null; duplicate?: DuplicateResult | null };
+export type OcrStatus = { available: boolean; engine: string; pdf_text_layer: boolean; reason: string };
 export type InvoiceListItem = { invoice_id: string; filename: string; uploaded_at: string | null; vendor: string | null; invoice_number: string | null; invoice_date: string | null; total_amount: number | null; currency: string; validation_status: string | null };
 
 const BASE = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(/\/$/, "");
@@ -365,7 +380,11 @@ export const api = {
 
   // invoices
   invoices: () => request<InvoiceListItem[]>("/invoices"),
-  uploadInvoice: (file: File) => { const f = new FormData(); f.append("file", file, file.name); return uploadForm<{ invoice_id: string; filename: string }>("/invoices/upload", f); },
+  uploadInvoice: (file: File) => { const f = new FormData(); f.append("file", file, file.name); return uploadForm<InvoiceUpload>("/invoices/upload", f); },
+  invoice: (id: string) => request<InvoiceDetail>(`/invoices/${enc(id)}`),
+  correctInvoice: (id: string, body: { fields: Record<string, string | number | null>; confirm?: boolean; note?: string | null }) =>
+    request<InvoiceDetail>(`/invoices/${enc(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
+  ocrStatus: () => request<OcrStatus>("/invoices/ocr-status"),
 
   // assistant
   ask: (body: { message: string; conversation_id?: string | null; page?: string; audit_id?: string | null; finding_id?: string | null; row_id?: number | null }) =>

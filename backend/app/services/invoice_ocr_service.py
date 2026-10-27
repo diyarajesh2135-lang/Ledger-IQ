@@ -9,6 +9,38 @@ class InvoiceOCRUnavailableError(RuntimeError):
     pass
 
 
+# A digital (not scanned) PDF already contains its characters. Reading that text layer is
+# exact and needs no OCR model; scanned PDFs and images still go through PaddleOCR.
+MIN_TEXT_LAYER_CHARS = 40
+
+
+def pdf_text_layer(content: bytes) -> Optional[List[OCRResult]]:
+    """Per-page text of a PDF's embedded text layer, or None if it has (almost) none."""
+    import io
+    try:
+        import pypdf
+        reader = pypdf.PdfReader(io.BytesIO(content))
+        pages = [(page.extract_text() or "") for page in reader.pages]
+    except Exception:  # noqa: BLE001 - unreadable or encrypted PDF: fall back to rendering + OCR
+        return None
+    if sum(len(p.strip()) for p in pages) < MIN_TEXT_LAYER_CHARS:
+        return None
+    return [OCRResult(text="\n".join(line.strip() for line in text.splitlines() if line.strip()), page_number=i, engine="pdf_text_layer")
+            for i, text in enumerate(pages, start=1)]
+
+
+def ocr_status() -> dict:
+    """Whether image OCR can run here, without loading the (large) model."""
+    import importlib.util
+    missing = [name for name in ("paddleocr", "paddle") if importlib.util.find_spec(name) is None]
+    if missing:
+        return {"available": False, "engine": "paddleocr", "pdf_text_layer": True,
+                "reason": f"PaddleOCR is not installed ({', '.join(missing)} missing). Images and scanned PDFs cannot be read; "
+                          "digital PDFs are read from their text layer. Install backend/requirements-ocr.txt to enable OCR."}
+    return {"available": True, "engine": "paddleocr", "pdf_text_layer": True,
+            "reason": "PaddleOCR is installed. The model is downloaded on first use if it is not cached."}
+
+
 class InvoiceOCRService:
     def __init__(self, engine: Any = None, lang: str = "en"):
         self._engine = engine

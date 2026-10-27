@@ -132,3 +132,17 @@ def test_duplicate_detection_different_invoice():
 def test_perceptual_hash_similarity_for_identical_images():
     image = _image_bytes()
     assert perceptual_hash_similarity(image, image) == 1.0
+
+
+def test_deskew_leaves_upright_pages_alone_and_straightens_rotated_ones():
+    """Regression: with OpenCV >= 4.5 an upright page used to measure ~90 degrees and was rotated off the canvas."""
+    from app.services.invoice_preprocessing_service import correct_skew, skew_angle, threshold_image
+    page = np.full((500, 900), 255, dtype=np.uint8)
+    for i, text in enumerate(["Shree Vinayak Traders", "Invoice No: SV-7781", "Grand Total: 11,800.00"]):
+        cv2.putText(page, text, (40, 100 + 80 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.3, 0, 2)
+    binary = threshold_image(page)
+    assert np.array_equal(correct_skew(binary), binary)
+    for degrees in (4, -6, 10):
+        rotated = cv2.warpAffine(binary, cv2.getRotationMatrix2D((450, 250), degrees, 1.0), (900, 500), borderValue=255)
+        assert abs(skew_angle(rotated)) > 3
+        assert abs(skew_angle(correct_skew(rotated))) < 1

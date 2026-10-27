@@ -1,0 +1,7 @@
+# Binary documents must never get line-ending conversion (it would corrupt PDF byte offsets).
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.docx binary
+*.xlsx binary

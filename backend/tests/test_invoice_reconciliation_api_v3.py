@@ -8,6 +8,10 @@ from app.main import app
 from helpers import auth_headers
 from app.models.invoice_schemas import OCRResult
 
+# The upload checks file signatures, so the (mocked-OCR) tests send a real, tiny PNG.
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+                    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082")
+
 
 class MockOCR:
     def recognize_document(self, pages):
@@ -27,7 +31,7 @@ def client(tmp_path, monkeypatch):
 
 
 def _invoice_id(http):
-    response = http.post("/api/v1/invoices/upload", files={"file": ("invoice.png", b"image", "image/png")})
+    response = http.post("/api/v1/invoices/upload", files={"file": ("invoice.png", PNG, "image/png")})
     assert response.status_code == 201
     return response.json()["invoice_id"]
 

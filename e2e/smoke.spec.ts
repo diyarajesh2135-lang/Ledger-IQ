@@ -79,3 +79,68 @@ test("E2E-03: an existing organisation cannot be joined by registering with its 
   await other.getByRole("button", { name: "Create account" }).click();
   await expect(other.getByText(/already exists/)).toBeVisible();
 });
+
+const INVOICES = "sample_files/demo_invoices";
+
+async function uploadInvoice(page: Page, file: string) {
+  await page.locator('input[type="file"]').setInputFiles(`${INVOICES}/${file}`);
+  await expect(page.getByRole("dialog")).toBeVisible();
+}
+
+async function closeDrawer(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+}
+
+test("E2E-04: invoice upload → review → correction → re-validation → duplicate; auditor is read-only", async ({ page, browser }) => {
+  await register(page, `${unique("owner")}@example.test`, { org: unique("org") });
+  await page.goto("/audits");
+  await page.getByTestId("load-demo").first().click();
+  await expect(page.getByRole("button", { name: "Generate report" })).toBeVisible({ timeout: 90_000 });
+  const auditUrl = page.url().split("?")[0];
+  await page.getByRole("tab", { name: "Invoices" }).click();
+
+  // A consistent digital invoice: read from the text layer (no OCR), all checks pass.
+  await uploadInvoice(page, "bright_supplies_BS-0451.pdf");
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByText("Read from the PDF text layer (no OCR)")).toBeVisible();
+  await expect(drawer.getByText("All checks pass")).toBeVisible();
+  await expect(drawer.getByLabel("Invoice number")).toHaveValue("BS-0451");
+  await closeDrawer(page);
+
+  // A printed arithmetic error is flagged; correcting it and re-validating clears it, and the original is kept.
+  await uploadInvoice(page, "k_rao_KR-0907.pdf");
+  await expect(drawer.getByText("V-TOTAL")).toBeVisible();
+  await drawer.getByLabel("Total", { exact: true }).fill("75000");
+  await drawer.getByRole("button", { name: "Save and mark reviewed" }).click();
+  await expect(drawer.getByText("All checks pass")).toBeVisible();
+  await expect(drawer.getByText("Originally read: 57000")).toBeVisible();
+  await expect(drawer.getByText("Reviewed", { exact: true })).toBeVisible();
+  await closeDrawer(page);
+
+  // The same invoice re-typed with a different number format is reported as a likely duplicate.
+  await uploadInvoice(page, "bright_supplies_BS-451_copy.pdf");
+  await expect(drawer.getByText("Possible duplicate")).toBeVisible();
+  await expect(drawer.getByText(/same supplier GSTIN/)).toBeVisible();
+  await closeDrawer(page);
+
+  // Corrections persisted: reload and reopen.
+  await page.reload();
+  await page.getByRole("button", { name: /Review invoice KR-0907/ }).click();
+  await expect(page.getByRole("dialog").getByText("Originally read: 57000")).toBeVisible();
+  await closeDrawer(page);
+
+  // A CA auditor in the same organisation can review but cannot upload or correct invoices.
+  await page.goto("/settings?tab=organisation");
+  await page.getByLabel("Role").selectOption("CA_AUDITOR");
+  await page.getByRole("button", { name: "Create invitation" }).click();
+  const code = (await page.locator(".select-all").textContent())?.trim() ?? "";
+  const auditor = await (await browser.newContext()).newPage();
+  await register(auditor, `${unique("auditor")}@example.test`, { invite: code });
+  await auditor.goto(`${auditUrl}?tab=reconciliation`);
+  await expect(auditor.getByRole("button", { name: /Review invoice KR-0907/ })).toBeVisible();
+  await expect(auditor.getByRole("button", { name: "Upload invoice" })).toHaveCount(0);
+  await auditor.getByRole("button", { name: /Review invoice KR-0907/ }).click();
+  await expect(auditor.getByRole("dialog").getByText("Originally read: 57000")).toBeVisible();
+  await expect(auditor.getByRole("button", { name: /Mark reviewed/ })).toHaveCount(0);
+});

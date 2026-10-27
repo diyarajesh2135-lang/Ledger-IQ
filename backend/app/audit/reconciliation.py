@@ -57,7 +57,8 @@ def reconcile_audit(settings: Settings, organization_id: str, dataset_id: Option
         base = {"invoice_id": invoice.invoice_id, "filename": record.get("filename"), "vendor": invoice.vendor,
                 "invoice_number": invoice.invoice_number, "invoice_date": str(invoice.invoice_date) if invoice.invoice_date else None,
                 "total_amount": invoice.total_amount, "currency": invoice.currency, "in_period": in_period,
-                "validation": (record.get("validation") or {}).get("status")}
+                "validation": (record.get("validation") or {}).get("status"), "review_status": record.get("status"),
+                "duplicate_status": (record.get("duplicate") or {}).get("status")}
         if in_period is False:
             counts["outside_period"] += 1
             items.append({**base, "status": "OUTSIDE_PERIOD", "label": "Outside the audit period"})

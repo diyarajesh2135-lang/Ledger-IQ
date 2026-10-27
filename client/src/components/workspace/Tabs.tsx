@@ -6,7 +6,9 @@ import { useData } from "@/lib/useData";
 import {
   Button, Callout, Card, cn, Disclosure, Dot, Drawer, EmptyState, ErrorState, FileButton, Input, KeyValues, Metric, Select, SeverityLabel, Spinner, useToast,
 } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
 import { ReviewLabel } from "./FindingDrawer";
+import { DUPLICATE, INVOICE_STATUS, InvoiceDrawer } from "./InvoiceDrawer";
 import { Amount, IssueList, Section } from "./shared";
 
 // ---------------------------------------------------------------------------
@@ -181,19 +183,28 @@ export function FindingsTab({ result, onOpen, activeId }: { result: AuditResult;
 
 export function ReconciliationTab({ auditId, onOpenTxn }: { auditId: string; onOpenTxn: (row: number) => void }) {
   const { data, error, loading, reload } = useData(() => api.reconciliation(auditId), [auditId]);
+  const ocr = useData(() => api.ocrStatus(), []);
+  const { can } = useAuth();
   const [busy, setBusy] = useState(false);
   const [upErr, setUpErr] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
   const toast = useToast();
   const upload = async (file: File) => {
     setBusy(true); setUpErr("");
-    try { await api.uploadInvoice(file); toast("Invoice read and added"); await reload(); } catch (e) { setUpErr(errText(e)); } finally { setBusy(false); }
+    try {
+      // Report what actually happened (validation outcome, duplicate) rather than a blanket success.
+      const r = await api.uploadInvoice(file);
+      toast(r.message, r.status === "NEEDS_REVIEW" || (r.duplicate && DUPLICATE[r.duplicate.status]) ? "danger" : undefined);
+      await reload(); setOpenId(r.invoice_id);
+    } catch (e) { setUpErr(errText(e)); } finally { setBusy(false); }
   };
   const tone = (s: string) => (s === "MATCHED" ? "ok" : s === "POSSIBLE_MATCH" ? "warn" : s === "MISMATCH" || s === "NO_MATCH" ? "danger" : "muted") as "ok" | "warn" | "danger" | "muted";
   return (
     <div className="space-y-4">
-      <Callout title="Invoices against this audit's payments" action={<FileButton accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp,.webp" onFile={upload} loading={busy}>Upload invoice</FileButton>}>
-        Invoices are read with OCR and matched on amount, date, vendor and reference. {data?.note}
+      <Callout title="Invoices against this audit's payments" action={can("data.import") && <FileButton accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp,.webp" onFile={upload} loading={busy}>Upload invoice</FileButton>}>
+        Digital PDFs are read from their text layer; images and scanned PDFs need OCR. Fields are extracted, checked and matched on amount, date, vendor and reference. Open an invoice to review and correct it. {data?.note}
       </Callout>
+      {ocr.data && !ocr.data.available && <Callout tone="warn" title="OCR is not available on this server">{ocr.data.reason}</Callout>}
       {upErr && <ErrorState message={upErr} />}
       {error && <ErrorState message={errText(error)} onRetry={reload} />}
       {loading && !data ? <Spinner /> : data && (data.total === 0 ? (
@@ -202,13 +213,16 @@ export function ReconciliationTab({ auditId, onOpenTxn }: { auditId: string; onO
         <Card flush title={`${data.total} invoice${data.total === 1 ? "" : "s"}`} description={`${data.counts.MATCHED ?? 0} matched · ${data.counts.POSSIBLE_MATCH ?? 0} possible · ${data.counts.MISMATCH ?? 0} discrepancies · ${data.counts.NO_MATCH ?? 0} without payment · ${data.counts.outside_period ?? 0} outside the period`}>
           <div className="overflow-x-auto">
             <table className="table">
-              <thead><tr><th>Invoice</th><th>Date</th><th className="r">Total</th><th>Status</th><th>Candidate payment</th><th>Discrepancies</th></tr></thead>
+              <thead><tr><th>Invoice</th><th>Date</th><th className="r">Total</th><th>Review</th><th>Payment match</th><th>Candidate payment</th><th>Discrepancies</th></tr></thead>
               <tbody>
                 {data.invoices.map((i) => (
                   <tr key={i.invoice_id}>
-                    <td><div className="font-semibold">{i.vendor ?? "Unknown vendor"}</div><div className="text-[12px] text-muted">{i.invoice_number ?? i.filename}</div></td>
+                    <td><button onClick={() => setOpenId(i.invoice_id)} className="text-left hover:text-accent-strong" aria-label={`Review invoice ${i.invoice_number ?? i.filename ?? ""}`}>
+                      <div className="font-semibold">{i.vendor ?? "Unknown vendor"}</div><div className="text-[12px] text-muted">{i.invoice_number ?? i.filename}</div></button></td>
                     <td className="whitespace-nowrap">{date(i.invoice_date)}</td>
                     <td className="r num">{i.total_amount != null ? money2(i.total_amount, i.currency ?? "INR") : "—"}</td>
+                    <td>{i.review_status ? <Dot tone={(INVOICE_STATUS[i.review_status] ?? ["muted"])[0]}>{(INVOICE_STATUS[i.review_status] ?? ["", i.review_status])[1]}</Dot> : "—"}
+                      {i.duplicate_status && DUPLICATE[i.duplicate_status] && <div><Dot tone={DUPLICATE[i.duplicate_status][0]}>{DUPLICATE[i.duplicate_status][1]}</Dot></div>}</td>
                     <td><Dot tone={tone(i.status)}>{i.label}</Dot>{i.match_score != null && <div className="text-[12px] text-muted">score {i.match_score}</div>}</td>
                     <td>{i.matched_row_id ? <button onClick={() => onOpenTxn(i.matched_row_id!)} className="text-left hover:text-accent-strong"><span className="font-mono text-[12px]">T{i.matched_row_id}</span> {date(i.matched?.date)} · <Amount value={i.matched?.amount} /></button> : <span className="text-muted">—</span>}</td>
                     <td className="text-[12.5px] text-muted">{(i.discrepancies ?? []).join(", ") || "—"}</td>
@@ -219,6 +233,7 @@ export function ReconciliationTab({ auditId, onOpenTxn }: { auditId: string; onO
           </div>
         </Card>
       ))}
+      <InvoiceDrawer invoiceId={openId} onClose={() => setOpenId(null)} onChanged={() => void reload()} />
     </div>
   );
 }

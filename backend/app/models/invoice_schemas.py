@@ -10,7 +10,9 @@ class InvoiceStatus(str, Enum):
     UPLOADED = "UPLOADED"
     OCR_COMPLETE = "OCR_COMPLETE"
     EXTRACTED = "EXTRACTED"
-    VALIDATED = "VALIDATED"
+    VALIDATED = "VALIDATED"          # validation ran without errors (not the same as human-verified)
+    NEEDS_REVIEW = "NEEDS_REVIEW"    # validation errors, missing critical fields, or no readable text
+    REVIEWED = "REVIEWED"            # a person corrected/confirmed the fields and validation has no errors
 
 
 class ValidationSeverity(str, Enum):
@@ -50,9 +52,17 @@ class InvoiceLineItem(BaseModel):
 
 
 class ExtractedField(BaseModel):
+    """A field value with a heuristic (not calibrated) confidence and the evidence behind it.
+    verification_status: EXTRACTED | DERIVED | MISSING | CONFLICT | INVALID_FORMAT | CORRECTED | CONFIRMED."""
     value: Any = None
     confidence: float = Field(default=0.0, ge=0, le=1)
     verification_status: str = "UNVERIFIED"
+    reasons: List[str] = Field(default_factory=list)
+    source: Optional[str] = None              # where in the text the value came from
+    candidates: List[str] = Field(default_factory=list)
+    original_value: Any = None                # value as extracted, kept when a reviewer corrects it
+    corrected_by: Optional[str] = None
+    corrected_at: Optional[str] = None
 
 
 class InvoiceData(BaseModel):
@@ -60,7 +70,9 @@ class InvoiceData(BaseModel):
     vendor: Optional[str] = None
     invoice_number: Optional[str] = None
     invoice_date: Optional[date] = None
-    gstin: Optional[str] = None
+    due_date: Optional[date] = None
+    gstin: Optional[str] = None               # supplier GSTIN
+    buyer_gstin: Optional[str] = None
     subtotal: Optional[float] = None
     cgst: Optional[float] = None
     sgst: Optional[float] = None
@@ -81,6 +93,8 @@ class ValidationIssue(BaseModel):
     field: Optional[str] = None
     severity: ValidationSeverity
     message: str
+    code: Optional[str] = None                # stable identifier, e.g. V-TOTAL
+    fields: List[str] = Field(default_factory=list)
 
 
 class InvoiceValidationResult(BaseModel):
@@ -156,6 +170,9 @@ class InvoiceUploadResponse(BaseModel):
     filename: str
     status: InvoiceStatus
     message: str
+    validation_status: Optional[str] = None
+    text_source: Optional[str] = None
+    duplicate: Optional[DuplicateDetectionResult] = None
 
 
 class InvoiceDetailResponse(BaseModel):
@@ -165,6 +182,21 @@ class InvoiceDetailResponse(BaseModel):
     ocr: Optional[OCRResult] = None
     extracted: Optional[InvoiceData] = None
     validation: Optional[InvoiceValidationResult] = None
+    duplicate: Optional[DuplicateDetectionResult] = None
+    text_source: Optional[str] = None         # paddleocr | pdf_text_layer
+    file_sha256: Optional[str] = None
+    uploaded_at: Optional[str] = None
+    reviewed_by: Optional[str] = None
+    reviewed_at: Optional[str] = None
+    history: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class InvoiceCorrection(BaseModel):
+    """Reviewer corrections: field name → corrected value (null clears it). confirm=True records
+    that a person checked the remaining fields as well."""
+    fields: Dict[str, Any] = Field(default_factory=dict)
+    confirm: bool = False
+    note: Optional[str] = Field(default=None, max_length=500)
 
 
 class InvoiceTransactionResponse(BaseModel):

@@ -43,14 +43,29 @@ def threshold_image(gray: np.ndarray) -> np.ndarray:
     return cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
 
 
+MIN_DESKEW_DEGREES = 1.0   # below this, measured skew on upright text is noise (~0.5 degrees)
+MAX_DESKEW_DEGREES = 15.0  # larger angles are more likely mis-measurement than real skew
+
+
+def skew_angle(binary: np.ndarray) -> float:
+    """Skew of the ink in degrees, in (-45, 45]. minAreaRect takes (x, y) points; its angle
+    convention differs between OpenCV versions (OpenCV >= 4.5 reports (0, 90]), so normalise."""
+    rows, cols = np.where(binary < 255)
+    if len(rows) < 20:
+        return 0.0
+    angle = float(cv2.minAreaRect(np.column_stack((cols, rows)).astype(np.float32))[-1])
+    while angle > 45:
+        angle -= 90
+    while angle <= -45:
+        angle += 90
+    return angle
+
+
 def correct_skew(binary: np.ndarray) -> np.ndarray:
-    points = np.column_stack(np.where(binary < 255))
-    if len(points) < 20:
-        return binary.copy()
-    angle = cv2.minAreaRect(points)[-1]
-    if angle < -45:
-        angle = 90 + angle
-    if abs(angle) < 0.5:
+    # Before this fix the angle was read with the old convention from (row, col) points, so an
+    # upright page measured ~90 degrees and was rotated off the canvas (labels were lost).
+    angle = skew_angle(binary)
+    if abs(angle) < MIN_DESKEW_DEGREES or abs(angle) > MAX_DESKEW_DEGREES:
         return binary.copy()
     height, width = binary.shape[:2]
     matrix = cv2.getRotationMatrix2D((width / 2, height / 2), angle, 1.0)
