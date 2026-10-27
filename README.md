@@ -83,7 +83,7 @@ Every request gets a correlation id. It appears in the `X-Request-ID` header, in
 
 ---
 
-## 4. Audit rules (ruleset `2026.10.3`)
+## 4. Audit rules (ruleset `2026.10.5`)
 
 Each rule's purpose, inputs, criterion and limitations are recorded in `app/audit/rules.py` and shown in the finding panel and the report. Severity is set by the rule, never by AI.
 
@@ -225,6 +225,9 @@ The suite runs against a temporary data directory with offline embeddings and a 
 - `test_imports.py`: parsing (preamble, delimiter, encoding, XLSX, binary), value parsing, mapping suggestions, the exact validation counts for `tests/fixtures/bank_statement.csv`, blocking vs error vs warning, mixed currency, sign conventions, overlap and repeat uploads, persistence, idempotent commit.
 - `test_workspace.py`: the fixture produces exactly the expected findings (TXN-12 HIGH, BAL-BREAKS at T14, DUPX-3-4, REF reuse on T3/T4/T9, PER-OUTSIDE T17, REF-MISSING, DQ with 3 rejected rows). Also: configurable thresholds, the review audit trail, report snapshots and cached renditions, policy rule approval and versioning, overview, settings, archiving, and upgrade from schema v1.
 - `test_audit_engine.py`: rules, the cache key, the **caching acceptance test** (a repeated equivalent request does not increase the LLM call count, including after a simulated restart and when opening reports), invalidation, concurrency, LLM failure, failed runs, organisation isolation, invoices.
+- `test_invoice_workflow.py`: generated digital PDFs through the real API (text layer, no mocks): extraction, explainable confidence, structured validation codes, exact and likely duplicates, correction with provenance, re-validation, permissions, storage-failure cleanup. `test_invoice_real_ocr_e2e.py` does the same through real PaddleOCR (opt-in: `RUN_REAL_OCR_TESTS=1`, needs `requirements-ocr.txt`).
+- `test_fcas_integration.py`: FCAS adapter and rule R-TXN-05, the unchanged chronological FCAS contract, benchmark reproducibility, and the demo statement through the staged import.
+- `test_sprint_security.py` / `test_migration.py`: prompt sanitising, `/rag/query` bounds and unsupported-figure withholding, production secret check, backup-then-migrate.
 - `test_security_phase1.py`: registration cannot grant ADMIN or join an existing organisation; invitation rules (single use, expiry, email binding, revocation); the role × permission matrix; cross-organisation 404s; legacy account import; a corrupt account store fails closed; concurrent registrations; spoofed `X-Forwarded-For`.
 - `test_assistant.py`: grounded answers, exact totals, citations, validation of LLM output (invented numbers or ids are rejected), proposed actions that do not mutate, conversation privacy, prompt injection.
 
@@ -251,9 +254,30 @@ End-to-end tests (`e2e/smoke.spec.ts`) cover three journeys:
 - Earlier PDF downloads remain in `data/reports/`. New reports are created from the Reports flow.
 - API: `/datasets/{id}/audits` still works (it now runs through an audit). The run-centred `/audits/{run_id}/*` endpoints were replaced by `/audits/{audit_id}/*`, `/runs/{run_id}` and `/reports/{report_id}/*`.
 
+## 9a. Invoices (review workflow)
+
+Upload in an audit's **Invoices** tab, then open an invoice to review it.
+- **Reading.** Digital PDFs are read from their text layer. Images and scanned PDFs need PaddleOCR (`requirements-ocr.txt`); without it the server says so (503, and a notice in the tab). Content must match the file extension.
+- **Fields.** Each field has a heuristic confidence (label evidence, OCR token confidence, format validity, conflicts, arithmetic) with its reasons. Missing is distinct from low.
+- **Validation.** Findings carry codes (`V-TOTAL`, `V-GSTIN`, `V-TAX-STATE`, …). They are consistency checks, not GST compliance.
+- **Corrections.** Corrections keep the original value, re-validate and re-check duplicates. *Mark reviewed* records a human review; `VALIDATED` alone means only that the checks ran.
+- **Duplicates.** Checked against the organisation's stored invoices: identical file, same supplier GSTIN and normalised number, or weighted similarity. Duplicates are never deleted automatically.
+
+Synthetic demo invoices are in `sample_files/demo_invoices/` (see its README). The demo walkthrough is in `docs/DEMO_GUIDE.md`.
+
 ## 10. Known limitations
 
 - Bank and ledger systems are not connected, so an invoice match is a candidate, not proof of payment.
 - Categories are assigned automatically from descriptions and are indicative.
 - Multi-currency files must be imported one currency at a time; amounts are never converted.
 - Audit jobs run on threads inside the API process. Run a single worker process, or move jobs to a separate worker for multi-process deployments.
+- **Invoice OCR:**
+  - Accuracy on real (especially Indian) invoices has not been evaluated; the real-OCR tests use clean synthetic images.
+  - Line items are extracted only where quantity × rate = amount.
+  - Field confidence is a heuristic, not a calibrated probability.
+- **FCAS (R-TXN-05):**
+  - Evaluated only on a synthetic benchmark with injected anomalies; thresholds are provisional.
+  - Repeated payments (bursts) are not detected by any detector; the velocity baseline was designed for hourly data.
+- GST checks cover arithmetic, GSTIN format/check digit and tax-structure consistency. Reverse charge, credit notes and blocked credit are not implemented.
+- The Tally XML export has not been verified by importing it into Tally.
+- Prompt-injection safeguards reduce but cannot remove the risk; untrusted text is labelled and delimiters are defused.
