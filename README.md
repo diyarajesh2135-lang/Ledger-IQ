@@ -165,19 +165,21 @@ Messages containing prompt-injection patterns are refused, and the assistant is 
 
 ## 7. Setup
 
-Requires Python **3.12** and Node 22.
+Requires **Python 3.13** (tested on 3.13.1, Windows x64) and **Node 24** (tested on 24.11.1). Don't reuse a virtual environment copied from another machine; create a fresh one.
 
 ```powershell
 # backend (Windows PowerShell)
 cd backend
-py -3.12 -m venv .venv
+py -3.13 -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt -c constraints-py313.txt   # pinned direct deps + lock file
+pip install -r requirements-ocr.txt                             # optional: invoice OCR (large)
+pip install -r requirements-ml.txt                              # optional: neural policy search (PyTorch)
 copy .env.example .env
 $env:PYTHONPATH="."; python -m uvicorn app.main:app --reload --port 8000
 
 # frontend (project root, second terminal)
-npm install
+npm ci               # exact versions from package-lock.json
 npm run dev          # http://localhost:3000
 ```
 
@@ -199,17 +201,23 @@ Health: `GET /api/v1/health`. Readiness (database and storage): `GET /api/v1/rea
 | `AUDIT_WORKERS`, `MAX_UPLOAD_SIZE_MB`, `MAX_ROWS_PER_UPLOAD` | 2, 25, 200000 | |
 
 Optional heavy dependencies:
-- **PaddleOCR**, for reading invoices. Without it, invoice upload returns a clear 503.
-- **sentence-transformers**, for better policy search. Without it, an offline fallback is used.
+- **PaddleOCR** (`requirements-ocr.txt`), for reading invoices. Without it, invoice upload returns a clear 503.
+- **sentence-transformers** (`requirements-ml.txt`), for better policy search. Without it, an offline hashing fallback is used.
 
 ---
 
 ## 8. Tests
 
-```bash
-cd backend
-PYTHONPATH=. python -m pytest -q --ignore=tests/experiments
+```powershell
+.\scripts\ci.ps1                            # everything below, as CI runs it ($env:LEDGERIQ_PYTHON = your venv's python.exe)
+
+cd backend; python -m pytest -q             # backend (pytest.ini sets the path and leaves out tests/experiments)
+python -m pytest tests/experiments          # research experiments (need extra datasets and tools)
+npm run check; npm test                     # frontend type check and Vitest unit tests (project root)
+npm run test:e2e                            # Playwright: own backend (port 8010) + Vite (3010) on a temporary data dir
 ```
+
+The end-to-end tests use the installed Chrome. Set `PLAYWRIGHT_CHANNEL=msedge` for Edge, or leave it empty after `npx playwright install chromium`. They never touch `backend/data`, and they force the AI provider off. CI: `.github/workflows/ci.yml` runs `scripts/ci.ps1` on Windows.
 
 The suite runs against a temporary data directory with offline embeddings and a fake LLM, so it makes no paid calls. Main files:
 
@@ -219,7 +227,12 @@ The suite runs against a temporary data directory with offline embeddings and a 
 - `test_security_phase1.py`: registration cannot grant ADMIN or join an existing organisation; invitation rules (single use, expiry, email binding, revocation); the role × permission matrix; cross-organisation 404s; legacy account import; a corrupt account store fails closed; concurrent registrations; spoofed `X-Forwarded-For`.
 - `test_assistant.py`: grounded answers, exact totals, citations, validation of LLM output (invented numbers or ids are rejected), proposed actions that do not mutate, conversation privacy, prompt injection.
 
-Frontend: `npm run check` (TypeScript) and `npm run build`.
+Frontend unit tests (`client/src/**/*.test.ts(x)`) cover API error mapping, auth permissions, `useData`, and the sign-up form (no role choice).
+
+End-to-end tests (`e2e/smoke.spec.ts`) cover three journeys:
+- A new organisation loads the demo audit, reviews a finding and generates a report.
+- An admin invites a CA auditor, who joins with the code and cannot import.
+- Joining an existing organisation by its ID is refused.
 
 ---
 

@@ -1,6 +1,5 @@
 import os
 
-import cv2
 import numpy as np
 import pytest
 
@@ -10,6 +9,7 @@ from app.services.invoice_ocr_service import InvoiceOCRService
 def test_real_paddleocr_invoice_smoke():
     if os.environ.get("RUN_REAL_OCR_TESTS") != "1":
         pytest.skip("Set RUN_REAL_OCR_TESTS=1 to run the pretrained PaddleOCR integration test")
+    cv2 = pytest.importorskip("cv2")  # imported here so collection never fails without OpenCV
 
     image = np.full((600, 900, 3), 255, dtype=np.uint8)
     for index, text in enumerate((

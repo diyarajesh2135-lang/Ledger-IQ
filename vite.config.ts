@@ -16,6 +16,7 @@ export default defineConfig({
   server: {
     port: 3000,
     host: true,
-    proxy: { "/api/v1": { target: "http://127.0.0.1:8000", changeOrigin: true } },
+    // LEDGERIQ_API_PROXY lets the end-to-end tests point at their own, isolated backend.
+    proxy: { "/api/v1": { target: process.env.LEDGERIQ_API_PROXY ?? "http://127.0.0.1:8000", changeOrigin: true } },
   },
 });

@@ -21,3 +21,7 @@ backend/logs/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Test output
+playwright-report/
+test-results/

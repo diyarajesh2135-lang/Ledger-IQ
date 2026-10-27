@@ -1,0 +1,4 @@
+# Runtime plus test tooling. Usage: pip install -r requirements-dev.txt -c constraints-py313.txt
+-r requirements.txt
+pytest==9.0.3
+httpx==0.28.1

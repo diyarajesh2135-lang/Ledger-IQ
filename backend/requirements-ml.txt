@@ -1,0 +1,4 @@
+# Optional: neural sentence embeddings for policy search (pulls PyTorch). Without it, or with
+# RAG_EMBEDDING_BACKEND=hashing, an offline hashing embedder computed from the documents is used.
+-r requirements.txt
+sentence-transformers==3.3.1

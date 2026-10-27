@@ -1,0 +1,8 @@
+# Optional: invoice OCR with PaddleOCR. Without it, invoice upload returns a clear 503 and
+# everything else works. Large download (PaddlePaddle CPU). Wheels exist for Python 3.13, Windows x64.
+#   pip install -r requirements-ocr.txt
+# PaddleX CPU inference must run with PADDLE_PDX_ENABLE_MKLDNN_BYDEFAULT=False.
+# Real-OCR smoke test: set RUN_REAL_OCR_TESTS=1 and run tests/test_invoice_ocr_integration.py.
+-r requirements.txt
+paddleocr==3.7.0
+paddlepaddle==3.3.1
