@@ -1,0 +1,18 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/uploads/*
+data/processed/*
+!data/uploads/.gitkeep
+!data/processed/.gitkeep
+logs/*.log*
+.env
+# Runtime state (database, audit artifacts, rendered reports, local secrets)
+data/ledgeriq.db*
+data/runs/
+data/reports/
+data/invoices/
+data/rag/
+data/audit/
+data/security/

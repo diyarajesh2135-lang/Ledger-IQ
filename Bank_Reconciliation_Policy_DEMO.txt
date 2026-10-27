@@ -1,0 +1,17 @@
+ACADEMIC DEMO DOCUMENT — BANK RECONCILIATION POLICY
+This document is synthetic project demo content. It is not an official company policy, legal opinion, or government guidance.
+
+Objective
+Bank reconciliation compares the ledger with bank activity so that timing differences, missing entries, duplicates, and incorrect amounts are identified promptly.
+
+Process
+Obtain the bank statement for the period, confirm opening and closing balances, match transactions using date, amount, description, reference, and account, and document reconciling items. Outstanding items should have an owner and expected resolution date.
+
+Exception handling
+Investigate unmatched receipts, payments, transfers, fees, reversals, and duplicate-looking entries. Do not force a match solely because the amounts are similar. A reconciliation exception should retain the candidate transactions and the reason the match was accepted or rejected.
+
+Review cadence
+Perform reconciliation monthly, with more frequent review for high-volume or high-risk accounts. A reviewer independent of transaction preparation should approve the completed reconciliation and record any unresolved items.
+
+Audit trail
+Retain the statement, matching output, exception notes, reviewer decision, and follow-up evidence. Automated reconciliation assists the reviewer but does not replace professional judgment.

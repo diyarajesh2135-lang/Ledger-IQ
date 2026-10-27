@@ -1,0 +1,20 @@
+ACADEMIC DEMO DOCUMENT — EXPENSE AND REIMBURSEMENT POLICY
+This document is synthetic project demo content. It is not an official company policy, legal opinion, or government guidance.
+
+Purpose
+Employees may request reimbursement for reasonable, documented business expenses incurred while performing approved work. Claims should support an audit trail from claimant to business purpose to payment evidence.
+
+Required evidence
+A reimbursement request should include the invoice or receipt, transaction date, vendor, amount, currency, business purpose, cost center, and approving manager. Missing or unreadable evidence should be returned for clarification before approval.
+
+Timelines
+Submit ordinary claims within 30 calendar days of payment. Finance should review complete claims within five business days. Rejected claims may be resubmitted with corrected documentation.
+
+Approval principles
+Expenses must be within an approved budget and must not be split into multiple smaller purchases to avoid a threshold. A manager should not approve their own claim. Finance may request additional evidence for unusual amounts, new vendors, duplicate-looking receipts, or non-standard payment methods.
+
+Controls and exceptions
+Cash advances must be reconciled against receipts. Personal expenses are not reimbursable unless an approved exception is documented. Exceptions require written approval from the finance controller and should state the business reason and expiry date.
+
+Record retention
+Keep original receipts and approval evidence with the accounting record for the project retention period. This synthetic document intentionally provides general demonstration guidance only.

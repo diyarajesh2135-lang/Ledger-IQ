@@ -1,0 +1,242 @@
+{
+ "_note": "Synthetic sample for LedgerIQ demo; structure follows the GSTR-2B JSON (data.docdata.b2b).",
+ "data": {
+  "gstin": "27AAACA1234F1ZA",
+  "rtnprd": "042025",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "27AAQFB4821K1Z5",
+     "trdnm": "Bright Supplies LLP",
+     "supprd": "042025",
+     "inv": [
+      {
+       "inum": "BS/2425/0412",
+       "dt": "03-04-2025",
+       "val": 25000.0,
+       "typ": "R",
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 21186.44,
+         "igst": 0,
+         "cgst": 1906.78,
+         "sgst": 1906.78,
+         "cess": 0
+        }
+       ]
+      },
+      {
+       "inum": "BS/2425/0431",
+       "dt": "10-04-2025",
+       "val": 18152.54,
+       "typ": "R",
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 15254.24,
+         "igst": 0,
+         "cgst": 1449.15,
+         "sgst": 1449.15,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ctin": "27AAECD7310M1ZJ",
+     "trdnm": "Delta Computers Pvt Ltd",
+     "supprd": "042025",
+     "inv": [
+      {
+       "inum": "1187",
+       "dt": "18-04-2025",
+       "val": 239999.99,
+       "typ": "R",
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 203389.83,
+         "igst": 0,
+         "cgst": 18305.08,
+         "sgst": 18305.08,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ctin": "29ABCFO2256P1ZP",
+     "trdnm": "Orbit Logistics",
+     "supprd": "042025",
+     "inv": [
+      {
+       "inum": "OL-7781",
+       "dt": "09-04-2025",
+       "val": 5900.0,
+       "typ": "R",
+       "pos": "29",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 5000.0,
+         "igst": 0,
+         "cgst": 450.0,
+         "sgst": 450.0,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ctin": "27AAHFK9043Q1ZL",
+     "trdnm": "Kaveri Office Mart",
+     "supprd": "042025",
+     "inv": [
+      {
+       "inum": "KOM/115",
+       "dt": "22-04-2025",
+       "val": 3500.0,
+       "typ": "R",
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 2966.1,
+         "igst": 0,
+         "cgst": 266.95,
+         "sgst": 266.95,
+         "cess": 0
+        }
+       ]
+      },
+      {
+       "inum": "KOM/121",
+       "dt": "29-04-2025",
+       "val": 2000.0,
+       "typ": "R",
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 1694.92,
+         "igst": 0,
+         "cgst": 152.54,
+         "sgst": 152.54,
+         "cess": 0
+        }
+       ]
+      },
+      {
+       "inum": "KOM/098",
+       "dt": "30-03-2025",
+       "val": 7500.0,
+       "typ": "R",
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 6355.93,
+         "igst": 0,
+         "cgst": 572.03,
+         "sgst": 572.03,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ctin": "07AADCN5518R1ZW",
+     "trdnm": "Nimbus Cloud Services Pvt Ltd",
+     "supprd": "042025",
+     "inv": [
+      {
+       "inum": "NCS-INV-00981",
+       "dt": "08-04-2025",
+       "val": 4500.0,
+       "typ": "R",
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "Y",
+       "rsn": "",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 3813.56,
+         "igst": 686.44,
+         "cgst": 0,
+         "sgst": 0,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ctin": "27ABMPS6620L1Z2",
+     "trdnm": "Sahyadri Caterers",
+     "supprd": "042025",
+     "inv": [
+      {
+       "inum": "SC/88",
+       "dt": "15-04-2025",
+       "val": 12600.0,
+       "typ": "R",
+       "pos": "27",
+       "rev": "N",
+       "itcavl": "N",
+       "rsn": "Section 17(5) — food and beverages",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 12000.0,
+         "igst": 0,
+         "cgst": 300.0,
+         "sgst": 300.0,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

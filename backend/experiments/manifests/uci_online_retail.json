@@ -1,0 +1,27 @@
+{
+  "dataset_name": "UCI Online Retail",
+  "source_url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+  "retrieval_date": "2026-10-14",
+  "license_or_access": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+  "source_files": ["Online Retail.xlsx"],
+  "expected_columns": ["InvoiceNo", "StockCode", "Description", "Quantity", "InvoiceDate", "UnitPrice", "CustomerID", "Country"],
+  "verified_row_count": 541909,
+  "verified_column_count": 8,
+  "target_labels": {},
+  "preprocessing_operations": [
+    "Mapped source fields to canonical experimental transaction fields.",
+    "Derived transaction_amount = Quantity * UnitPrice; currency documented as GBP.",
+    "Preserved negative quantities and prices; marked returns and cancellations.",
+    "Retained duplicates and missing identifiers for transparent quality reporting."
+  ],
+  "excluded_records": {},
+  "missing_value_statistics": {"Description": 1454, "CustomerID": 135080},
+  "duplicate_statistics": {"duplicate_rows": 5268},
+  "source_quality_observations": {"cancellation_invoice_rows": 9288, "negative_quantity_rows": 10624, "negative_unit_price_rows": 2, "zero_unit_price_rows": 2515, "unique_customers": 4372, "unique_countries": 38, "date_min": "2010-12-01T08:26:00", "date_max": "2011-12-09T12:50:00"},
+  "split_strategy": "No fraud-label split; use chronological analysis where a model requires a temporal partition.",
+  "random_seed": 42,
+  "evaluation_metrics": ["flagged proportion", "score distribution", "threshold sensitivity"],
+  "known_limitations": ["No verified fraud label; anomalies must not be called fraud.", "Line items are not necessarily independent transactions.", "Source currency is documented as GBP by the UCI metadata."],
+  "status": "processed",
+  "notes": ["Verified from the downloaded UCI workbook; raw workbook is local only and excluded from the checkpoint archive."]
+}

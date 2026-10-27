@@ -1,0 +1,14 @@
+ACADEMIC DEMO DOCUMENT — GST AND TAX COMPLIANCE GUIDANCE
+This document is synthetic project demo content. It is not official government guidance and must not be used as tax advice.
+
+Invoice evidence
+A tax invoice should be retained with supplier identity, invoice number, invoice date, description, taxable value, tax rate, tax amount, currency, and registration details where applicable. The accounting record should preserve the source document used for extraction.
+
+Validation principles
+The sum of line items should be explainable against the taxable value. Tax components should reconcile to the stated rate and base within acceptable rounding tolerance. Missing registration details, conflicting dates, duplicate invoice numbers, or inconsistent totals should be routed for review.
+
+Reconciliation
+Finance should compare invoice amount and vendor details to the corresponding accounting transaction. A match score is a decision-support signal; a low score should prompt review of timing, amount, vendor, currency, and reference number.
+
+Retention and review
+Retain invoice images and validation results with the transaction record. Corrected invoices should remain linked to the original review history. Consult a qualified tax professional or official authority for actual filing obligations and jurisdiction-specific treatment.

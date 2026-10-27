@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledgeriq.invalid/schemas/phase9e3-indian-document-annotation-v1.json",
+  "title": "LedgerIQ Phase 9E.3 Indian Financial Document Annotation",
+  "description": "Local-only annotation contract. This schema is not a legal checklist and contains no real document data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "document_id", "file", "document_type", "split", "provenance", "reference_text", "fields"],
+  "properties": {
+    "schema_version": {"const": "phase9e3-india-annotation-v1"},
+    "document_id": {"type": "string", "minLength": 1},
+    "file": {"type": "string", "minLength": 1, "description": "Safe relative path under the private dataset root; never an absolute path."},
+    "document_type": {"enum": ["tax_invoice", "bill_of_supply", "credit_note", "debit_note", "receipt", "other", "unknown"]},
+    "split": {"enum": ["unassigned", "development", "final"], "description": "Keep final holdout unassigned and access-controlled until code/config/protocol are frozen."},
+    "language_or_script": {"type": ["string", "null"]},
+    "currency": {"enum": ["INR", "other", "unknown"]},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_kind", "authorization_status", "authorization_reference", "dataset_or_owner", "acquired_date"],
+      "properties": {
+        "source_kind": {"enum": ["business_document_with_permission", "public_dataset", "synthetic_fixture", "unknown"]},
+        "authorization_status": {"enum": ["authorized", "not_authorized", "pending_verification"]},
+        "authorization_reference": {"type": ["string", "null"], "description": "Private local authorization record pointer; do not include the record itself in a checkpoint."},
+        "dataset_or_owner": {"type": ["string", "null"]},
+        "license_or_permission_terms": {"type": ["string", "null"]},
+        "dataset_revision": {"type": ["string", "null"]},
+        "acquired_date": {"type": ["string", "null"], "format": "date"},
+        "retention_or_deletion_note": {"type": ["string", "null"]}
+      }
+    },
+    "reference_text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "text"],
+      "properties": {
+        "status": {"enum": ["available", "unavailable", "not_applicable", "ambiguous", "unreadable"]},
+        "text": {"type": ["string", "null"], "description": "Sensitive transcription; store only in the authorized local annotation set."},
+        "adjudicated": {"type": "boolean", "default": false}
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "available"}}, "required": ["status"]}, "then": {"properties": {"text": {"type": "string", "minLength": 1}}}},
+        {"if": {"properties": {"status": {"enum": ["unavailable", "not_applicable", "ambiguous", "unreadable"]}}, "required": ["status"]}, "then": {"properties": {"text": {"type": "null"}}}}
+      ]
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["supplier_name", "supplier_address", "supplier_gstin", "recipient_name", "recipient_address", "recipient_gstin", "invoice_number", "invoice_date", "hsn_or_sac", "line_items", "taxable_value", "discount_amount", "cgst", "sgst", "utgst", "igst", "cess", "other_charges", "total_amount", "credit_debit_note_reference", "irn", "qr_data"],
+      "properties": {
+        "supplier_name": {"$ref": "#/$defs/field"},
+        "supplier_address": {"$ref": "#/$defs/field"},
+        "supplier_gstin": {"$ref": "#/$defs/field"},
+        "recipient_name": {"$ref": "#/$defs/field"},
+        "recipient_address": {"$ref": "#/$defs/field"},
+        "recipient_gstin": {"$ref": "#/$defs/field"},
+        "invoice_number": {"$ref": "#/$defs/field"},
+        "invoice_date": {"$ref": "#/$defs/field"},
+        "hsn_or_sac": {"$ref": "#/$defs/field"},
+        "line_items": {"type": "array", "items": {"$ref": "#/$defs/line_item"}},
+        "taxable_value": {"$ref": "#/$defs/field"},
+        "discount_amount": {"$ref": "#/$defs/field"},
+        "cgst": {"$ref": "#/$defs/field"},
+        "sgst": {"$ref": "#/$defs/field"},
+        "utgst": {"$ref": "#/$defs/field"},
+        "igst": {"$ref": "#/$defs/field"},
+        "cess": {"$ref": "#/$defs/field"},
+        "other_charges": {"$ref": "#/$defs/field"},
+        "total_amount": {"$ref": "#/$defs/field"},
+        "credit_debit_note_reference": {"$ref": "#/$defs/field"},
+        "irn": {"$ref": "#/$defs/field"},
+        "qr_data": {"$ref": "#/$defs/field"}
+      }
+    },
+    "annotation_notes": {"type": ["string", "null"]}
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "raw_value", "normalized_value", "evidence"],
+      "properties": {
+        "status": {"enum": ["available", "unavailable", "not_present", "not_applicable", "ambiguous", "unreadable"]},
+        "raw_value": {"type": ["string", "null"], "description": "Transcribed exactly as printed; retain privately."},
+        "normalized_value": {"type": ["string", "null"], "description": "Normalization separate from raw text; monetary values use decimal strings and dates use YYYY-MM-DD only when unambiguous."},
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["page_number", "bounding_box_normalized"],
+            "properties": {
+              "page_number": {"type": "integer", "minimum": 1},
+              "bounding_box_normalized": {"type": "array", "prefixItems": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}, {"type": "number", "minimum": 0, "maximum": 1}], "minItems": 4, "maxItems": 4}
+            }
+          }
+        },
+        "annotator_confirmed_absence": {"type": "boolean", "default": false},
+        "reviewer_status": {"enum": ["unreviewed", "reviewed", "adjudicated"]}
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "available"}}, "required": ["status"]}, "then": {"properties": {"raw_value": {"type": "string", "minLength": 1}, "normalized_value": {"type": "string", "minLength": 1}, "evidence": {"minItems": 1}}}},
+        {"if": {"properties": {"status": {"enum": ["unavailable", "not_present", "not_applicable", "ambiguous", "unreadable"]}}, "required": ["status"]}, "then": {"properties": {"normalized_value": {"type": "null"}}}}
+      ]
+    },
+    "line_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "hsn_or_sac", "quantity", "unit", "unit_price", "discount", "taxable_value", "tax_rate_as_printed", "tax_amount"],
+      "properties": {
+        "description": {"$ref": "#/$defs/field"},
+        "hsn_or_sac": {"$ref": "#/$defs/field"},
+        "quantity": {"$ref": "#/$defs/field"},
+        "unit": {"$ref": "#/$defs/field"},
+        "unit_price": {"$ref": "#/$defs/field"},
+        "discount": {"$ref": "#/$defs/field"},
+        "taxable_value": {"$ref": "#/$defs/field"},
+        "tax_rate_as_printed": {"$ref": "#/$defs/field"},
+        "tax_amount": {"$ref": "#/$defs/field"}
+      }
+    }
+  }
+}

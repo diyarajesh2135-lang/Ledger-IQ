@@ -1,0 +1,24 @@
+Acme Traders Pvt Ltd - Current Account Statement
+Account No: XXXX1234,,,,,
+Date,Narration,Chq./Ref.No.,Withdrawal Amt.,Deposit Amt.,Closing Balance
+01/04/2025,Opening transfer from savings,UTR0001,,"5,00,000.00","5,00,000.00"
+02/04/2025,Office rent April,UTR1001,"60,000.00",,"4,40,000.00"
+03/04/2025,Payment to Bright Supplies,UTR1002,"25,000.00",,"4,15,000.00"
+03/04/2025,Payment to Bright Supplies,UTR1002,"25,000.00",,"3,90,000.00"
+05/04/2025,Client receipt - Nova Labs,UTR2001,,"1,20,000.00","5,10,000.00"
+07/04/2025,Salary - April,UTR1003,"1,50,000.00",,"3,60,000.00"
+08/04/2025,Software subscription,UTR1004,"4,500.00",,"3,55,500.00"
+09/04/2025,Courier charges,UTR1005,"1,200.00",,"3,54,300.00"
+10/04/2025,Payment to Bright Supplies,UTR1002,"18,000.00",,"3,36,300.00"
+12/04/2025,Consulting fee - K Rao,,"75,000.00",,"2,61,300.00"
+15/04/2025,Client receipt - Orbit Retail,UTR2002,,"80,000.00","3,41,300.00"
+18/04/2025,Equipment purchase - Delta Computers,UTR1006,"2,40,000.00",,"1,01,300.00"
+20/04/2025,Internet bill,UTR1007,"2,000.00",,"99,300.00"
+22/04/2025,Office supplies,UTR1008,"3,500.00",,"96,000.00"
+25/04/2025,Client receipt - Nova Labs,UTR2003,,"60,000.00","1,56,000.00"
+28/04/2025,Bank charges,UTR1009,250.00,,"1,55,750.00"
+02/05/2025,Late entry - travel,UTR1010,"8,000.00",,"1,47,750.00"
+,Unknown entry,UTR1011,"1,000.00",,"1,46,750.00"
+30/04/2025,Refund adjustment,UTR1012,abc,,"1,46,750.00"
+29/04/2025,Disputed entry,UTR1013,"500.00","500.00","1,46,750.00"
+,Total,,,,

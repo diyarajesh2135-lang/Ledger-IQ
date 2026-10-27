@@ -1,0 +1,56 @@
+{
+  "schema_version": "phase9e2-preregistered-v1",
+  "status_before_inference": "locked",
+  "dataset": {
+    "id": "naver-clova-ix/cord-v2",
+    "revision": "7f0115a4b758a71d6473b8d085751692da2fef98",
+    "license": "CC BY 4.0",
+    "final_split": "test",
+    "final_document_count": 100,
+    "development_split": "validation",
+    "development_document_count": 100,
+    "training_shards_downloaded_or_used": false,
+    "final_reference_text_complete_documents": 100,
+    "final_field_label_coverage": {
+      "invoice_number": 0,
+      "date": 0,
+      "subtotal": 64,
+      "tax": 40,
+      "total": 95
+    },
+    "source_shard_sha256": {
+      "test-00000-of-00001-9c204eb3f4e11791.parquet": "51c65f1788faff392abe2a0b55b023eb23e9be551c509138eaa3a832514224e7",
+      "validation-00000-of-00001-cc3c5779fe22e8ca.parquet": "0d0f6dac11fdcc549de2746aa9f53136a3bc22a2a1aff2b0b847f7622ad60c15"
+    }
+  },
+  "primary_comparison": {
+    "baseline": "production_preprocess_document + production_extract_invoice",
+    "candidate": "Phase 9D adaptive_preprocess_document + same production_extract_invoice",
+    "secondary_arm": "adaptive OCR output + Phase 9D experimental field ranker",
+    "same_documents_engine_and_conditions": true,
+    "same_local_invoice_ocr_service_instance": true
+  },
+  "frozen_settings": {
+    "config_path": "backend/experiments/ocr_phase9e1/frozen_config.json",
+    "protocol_version": "phase9e1-frozen-v1",
+    "config_sha256": "7ad34ea47fb03bf25086a895fff14a0ca45a9badc31921b9844170850b069ca3",
+    "converter_path": "backend/experiments/ocr_phase9e2/convert_cord_v2.py",
+    "converter_sha256": "d18e9a0dddb4bac493126077ef86f175f91ee3a2c9c57c742950c2a55ba1cbe0",
+    "recognizer_language": "en",
+    "threshold_or_weight_overrides": false,
+    "fine_tuning": false
+  },
+  "outcomes": [
+    "CER",
+    "WER",
+    "field exact-match accuracy",
+    "total extraction accuracy",
+    "processing latency",
+    "failure rate",
+    "paired per-document differences",
+    "95% paired bootstrap intervals when at least 5 pairs are available",
+    "document-type and image-quality groups only at n >= 5"
+  ],
+  "test_set_policy": "Run the final test split once; do not change preprocessing, OCR, extraction, thresholds, or review gates based on test outcomes. Development split is not used to tune this evaluation.",
+  "privacy_policy": "Raw receipts, annotations, private integrity manifests, and generated benchmark outputs stay outside the project/checkpoint archive."
+}

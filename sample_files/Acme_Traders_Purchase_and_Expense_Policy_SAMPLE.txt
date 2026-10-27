@@ -1,0 +1,59 @@
+ACME TRADERS PVT LTD — PURCHASE AND EXPENSE APPROVAL POLICY
+Sample document for the LedgerIQ demo. This is fictional content created for a student project; it is not a real company policy, legal opinion or tax advice.
+
+Version 2.0 — effective 1 April 2025
+Owner: Finance Controller
+
+1. Purpose
+This policy explains who must approve a purchase or an expense before money is paid, and what documents must be kept as proof. It helps the company avoid duplicate payments, unapproved spending and missing records at audit time.
+
+2. Who this policy applies to
+This policy applies to all employees, managers and directors of Acme Traders Pvt Ltd, and to every payment made from the company's bank accounts.
+
+3. Approval limits for purchases
+Purchases from ₹10,000 to ₹25,000 require approval from the budget owner before the order is placed.
+Purchases from ₹25,001 to ₹1,00,000 require approval from the department head and a written quotation from the supplier.
+Purchases above ₹1,00,000 require approval from the department head and review by the Finance Controller, and must be supported by at least three written quotations.
+Purchases above ₹5,00,000 require approval from a Director in addition to the approvals above.
+Purchases below ₹10,000 may be made by the budget owner without separate approval, but the bill must still be kept.
+
+4. Purchase orders and invoices
+Any single payment above ₹50,000 must have a purchase order and a matching supplier invoice before it is paid.
+The invoice amount, supplier name and GSTIN must match the purchase order. If they do not match, the Finance team must hold the payment and ask the supplier for a corrected invoice.
+A purchase must not be split into smaller orders or several invoices to stay below an approval limit. Splitting a purchase in this way is a breach of this policy.
+
+5. Expense reimbursements (staff claims)
+Employees may claim business expenses such as travel, client meals and courier charges.
+Expense claims above ₹2,000 require original receipts or invoices.
+Expense claims from ₹5,000 to ₹25,000 require approval from the employee's manager.
+Expense claims above ₹25,000 require approval from the department head and review by the Finance Controller.
+Claims must be submitted within 30 days of the expense. Claims older than 90 days will not be paid.
+Alcohol, personal travel and traffic fines will not be reimbursed.
+
+6. Vendor (supplier) rules
+Every new supplier must be approved by the Finance team before the first payment. The supplier must provide its PAN, GSTIN, bank account details and a cancelled cheque.
+Any change to a supplier's bank account details must be confirmed by a phone call to a known contact at the supplier before the next payment. Email requests alone are not accepted.
+Employees must declare any personal or family relationship with a supplier before taking part in its selection.
+
+7. Payments and bank transfers
+All supplier payments must be made by bank transfer (NEFT, RTGS or UPI) with the invoice number in the payment reference.
+Cash payments above ₹10,000 to a single person in one day are not allowed.
+Every payment must have a bank reference (UTR) recorded against the invoice.
+
+8. GST and input tax credit
+Input tax credit (ITC) may be claimed only for invoices that appear in the company's GSTR-2B for the month.
+Invoices missing from GSTR-2B must be followed up with the supplier every month until they appear.
+GST on food, beverages and other items blocked under Section 17(5) must not be claimed as input tax credit.
+
+9. Emergency purchases
+In a genuine emergency a purchase may be made before approval, but approval and the reason must be documented within two working days.
+
+10. Records
+All approvals, quotations, purchase orders, invoices, receipts and payment proofs must be kept for at least 8 years.
+The monthly bank statement must be reconciled with the books by the 10th of the following month, and any difference must be explained.
+
+11. Breaches
+Payments made without the approval required by this policy will be reported to the Finance Controller and may be recovered from the person responsible.
+
+12. Questions
+Questions about this policy should be sent to the Finance Controller.

@@ -1,0 +1,17 @@
+ACADEMIC DEMO DOCUMENT — PURCHASE APPROVAL POLICY
+This document is synthetic project demo content. It is not an official company policy, legal opinion, or government guidance.
+
+Purpose
+Purchases should be authorized before commitment so that budget ownership, vendor selection, and evidence requirements are clear.
+
+Approval bands
+For a purchase below 25,000 INR, the budget owner may approve after confirming business purpose. Purchases from 25,000 INR through 100,000 INR require budget-owner and department-head approval. Purchases above 100,000 INR require department-head approval and finance-controller review. These thresholds are illustrative demo values.
+
+Purchase order discipline
+A purchase order or equivalent approval reference should be created before a supplier commitment. A purchase must not be divided across invoices or dates to avoid a review band. Emergency purchases should be documented within two business days with the reason and approving authority.
+
+Vendor controls
+New vendors require basic identity and bank-detail verification. Changes to vendor payment details should be independently confirmed using a trusted contact. Conflicts of interest should be disclosed before approval.
+
+Evidence
+The audit record should contain the request, approval trail, quotation or selection rationale, purchase order, invoice, receipt of goods or services, and payment evidence where applicable. Finance may hold payment when required evidence is missing.

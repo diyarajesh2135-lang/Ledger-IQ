@@ -1,0 +1,19 @@
+{
+  "dataset_name": "IEEE-CIS Fraud Detection",
+  "source_url": "https://www.kaggle.com/competitions/ieee-fraud-detection",
+  "retrieval_date": null,
+  "license_or_access": "Kaggle competition access; subject to competition rules and account access",
+  "source_files": ["train_transaction.csv", "train_identity.csv", "test_transaction.csv", "test_identity.csv", "sample_submission.csv"],
+  "expected_columns": ["TransactionID", "isFraud", "TransactionDT", "ProductCD", "card1", "DeviceType", "DeviceInfo"],
+  "verified_row_count": null,
+  "verified_column_count": null,
+  "target_labels": {"isFraud": "binary fraud target in training data"},
+  "preprocessing_operations": ["Join identity to transaction on TransactionID with a left join.", "Fit imputers/encoders on train only.", "Preserve TransactionDT as competition-relative time; do not treat it as a real calendar timestamp."],
+  "excluded_records": {}, "missing_value_statistics": {}, "duplicate_statistics": {},
+  "split_strategy": "Respect competition temporal ordering; no random split is assumed.",
+  "random_seed": 42,
+  "evaluation_metrics": ["precision", "recall", "f1", "macro F1", "PR-AUC", "confusion matrix"],
+  "known_limitations": ["No real files were available in the Phase 9A sandbox.", "The competition is closed; do not report a new leaderboard score.", "Class imbalance and temporal drift must be reported with any future experiment."],
+  "status": "not_acquired",
+  "notes": ["Adapter and schema fixtures are implemented; no access restrictions were bypassed."]
+}

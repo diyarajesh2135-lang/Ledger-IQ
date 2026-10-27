@@ -1,0 +1,36 @@
+{
+  "phase": "9C",
+  "dataset_name": "IEEE-CIS Fraud Detection",
+  "source_url": "https://www.kaggle.com/competitions/ieee-fraud-detection",
+  "access_policy": "Competition files require authorized Kaggle access and acceptance of current competition rules; no access restrictions were bypassed.",
+  "required_local_files": ["train_transaction.csv", "train_identity.csv"],
+  "optional_competition_files_not_used_for_evaluation": ["test_transaction.csv", "test_identity.csv", "sample_submission.csv"],
+  "status": "real_data_unavailable_pipeline_fixture_tests_only",
+  "real_data_training_executed": false,
+  "reason": "No IEEE-CIS files, Kaggle credentials, or Kaggle connector were available in the sandbox session.",
+  "verified_row_count": null,
+  "verified_column_count": null,
+  "target": "isFraud; binary target in labeled train_transaction.csv",
+  "join_plan": "Inspect both original tables first, then left one-to-one join train_identity to train_transaction on TransactionID after non-null/uniqueness checks; retain unmatched transaction rows and report coverage.",
+  "split_strategy": "Chronological 70/15/15 split of labeled rows using TransactionDT relative-time ordering; split only on whole equal-time groups; TransactionID is a stable tie-break and excluded from features.",
+  "features": "Numeric training-partition columns only; exclude isFraud and TransactionID; report excluded nonnumeric columns. TransactionDT remains a relative offset, not a calendar date.",
+  "preprocessing": "Train-fitted median imputation, missingness indicators, and standardization in a pipeline.",
+  "models": [
+    {"name": "LogisticRegression", "purpose": "interpretable linear baseline", "class_weight": "balanced", "random_state": 42},
+    {"name": "HistGradientBoostingClassifier", "purpose": "bounded-cost nonlinear comparator", "class_weight": "balanced", "random_state": 42}
+  ],
+  "operational_review_budget": 0.01,
+  "threshold_policy": "Select each model's probability cutoff from validation predictions using a fixed 1% review budget, freeze before test scoring, and report test threshold ties and actual review volume.",
+  "evaluation_metrics": ["precision", "recall", "f1", "macro_f1", "confusion_matrix", "average_precision_pr_auc", "roc_auc", "precision_at_operational_threshold", "recall_at_operational_threshold", "brier_score", "calibration_bins", "training_seconds", "inference_seconds"],
+  "seed": 42,
+  "resampling": "none",
+  "measured_results": null,
+  "known_limitations": [
+    "No real IEEE-CIS training or evaluation was executed in this workspace.",
+    "Fixture tests validate schema and pipeline behavior only; their output is not a model-performance result.",
+    "TransactionDT is relative competition time, not a true calendar date.",
+    "An internal chronological holdout is not a leaderboard score.",
+    "Card/device features can reflect entity associations and may drift.",
+    "Predictions are review candidates, never automatic fraud determinations or blocks."
+  ]
+}

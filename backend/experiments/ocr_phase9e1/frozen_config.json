@@ -1,0 +1,46 @@
+{
+  "protocol_version": "phase9e1-frozen-v1",
+  "split_policy": "Use development documents for any tuning. Freeze this file and source hashes before running split=final. No CLI option overrides these settings.",
+  "pdf_dpi": 200,
+  "recognizer_language": "en",
+  "quality_thresholds": {
+    "low_resolution_short_side_px": 600,
+    "low_contrast_std": 28.0,
+    "severe_low_contrast_std": 18.0,
+    "uneven_illumination_std": 18.0,
+    "high_noise_mad": 3.0,
+    "blur_laplacian_variance_below": 45.0,
+    "minimum_deskew_angle_deg": 1.0,
+    "maximum_deskew_angle_deg": 8.0,
+    "minimum_skew_confidence": 0.36,
+    "analysis_grid": 4,
+    "hough_min_line_fraction": 0.07,
+    "hough_angle_limit_deg": 15.0
+  },
+  "adaptive_preprocessing": {
+    "target_short_side_px": 900,
+    "maximum_upscale_factor": 1.65,
+    "maximum_dimension_px": 3000,
+    "unsharp_amount": 0.45,
+    "unsharp_sigma": 1.0,
+    "clahe_clip_limit": 1.6,
+    "clahe_grid": 8,
+    "denoise_h": 4.0,
+    "enable_adaptive_threshold": true,
+    "adaptive_threshold_block_size": 31,
+    "adaptive_threshold_c": 9,
+    "perspective_correction_enabled": false
+  },
+  "field_extraction": {
+    "minimum_candidate_score": 0.6,
+    "minimum_winner_margin": 0.08,
+    "minimum_ocr_confidence": 0.35,
+    "arithmetic_tolerance": 0.02,
+    "total_relative_tolerance": 0.00001
+  },
+  "notes": [
+    "Values match the Phase 9D AdaptiveConfig, QualityThresholds, and FieldExtractionConfig defaults.",
+    "Candidate scores are ranking heuristics, not calibrated probabilities.",
+    "This file is locked for the final evaluation; do not adjust it using final-split results."
+  ]
+}

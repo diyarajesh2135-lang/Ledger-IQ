@@ -1,0 +1,17 @@
+ACADEMIC DEMO DOCUMENT — INTERNAL AUDIT AND FINANCIAL CONTROLS
+This document is synthetic project demo content. It is not an official company policy, legal opinion, or government guidance.
+
+Control objectives
+Financial records should be complete, accurate, timely, authorized, and traceable to source evidence. Review procedures should be risk-based and should preserve the difference between an automated signal and a final professional conclusion.
+
+Review signals
+An auditor may prioritize unusual transaction values, duplicate descriptions, missing documents, unexplained category changes, unusual timing, unexpected vendors, reconciliation mismatches, and policy exceptions. A signal is an item for review, not a finding of misconduct.
+
+Evidence chain
+Each finding should identify the affected transaction or invoice, the rule or model signal, supporting documents or retrieved policy text, the explanation for prioritization, the recommended action, and the final reviewer decision.
+
+Segregation of duties
+The person initiating a purchase should not be the sole approver, payer, and reconciler. Access to financial data should follow least privilege and organization boundaries. Review overrides should record the reviewer, date, decision, and reason.
+
+Escalation and closure
+High-priority items should be assigned to an accountable reviewer. A finding may be closed when evidence resolves the issue, or overridden only with a documented rationale. Reports should state that automated outputs support, but do not replace, accounting or audit judgment.

@@ -1,0 +1,65 @@
+{
+  "experiment_id": "phase9d_adaptive_ocr_field_extraction",
+  "status": "synthetic_only_benchmark_completed_sroie_not_run",
+  "recognition_model": {
+    "name": "existing project PaddleOCR English model through InvoiceOCRService",
+    "trained_or_finetuned": false,
+    "same_model_instance_for_matched_arms": true
+  },
+  "external_dataset": {
+    "name": "ICDAR 2019 SROIE",
+    "official_overview": "https://rrc.cvc.uab.es/?ch=13",
+    "official_tasks": "https://rrc.cvc.uab.es/?ch=13&com=tasks",
+    "official_downloads": "https://rrc.cvc.uab.es/?ch=13&com=downloads",
+    "access_observation": "Official download page states registration is required to access the download section.",
+    "license_observation": "No explicit dataset redistribution/reuse license was visible on the public pages reviewed; registration is not treated as a general reuse grant.",
+    "authorized_files_present": false,
+    "download_attempted": false,
+    "file_count": 0,
+    "data_root": null,
+    "annotation_scope": {
+      "ocr": "Word-level bounding boxes and transcripts",
+      "key_information": ["company", "date", "address", "total"],
+      "not_annotated_for_phase9d_targets": ["invoice_number", "subtotal", "cgst", "sgst", "igst", "total_tax", "currency"]
+    },
+    "permitted_next_step": "User obtains the archive through an authorized portal account, reviews current terms, and supplies a local path; the CLI does not download it."
+  },
+  "current_benchmark_inputs": [
+    {
+      "id": "phase3_existing_integration_fixture",
+      "type": "existing_project_synthetic_fixture",
+      "source": "Recreated from backend/tests/test_invoice_ocr_integration.py deterministic OpenCV render recipe",
+      "real_document": false
+    },
+    {
+      "id": "controlled_degradation_variants",
+      "type": "controlled_synthetic_degradation",
+      "source": "One deterministic OpenCV-rendered financial document with clean, blur, low contrast, skew, uneven illumination, low resolution, noise, and faint-amount variants",
+      "seed": 42,
+      "independent_real_documents": 0
+    }
+  ],
+  "split_policy": "No train/validation/test performance claim on synthetic cases; an authorized SROIE trainval run is an evaluation only and does not train or tune OCR weights.",
+  "benchmark_protocol": {
+    "baseline": "Production image preprocessing + production regex field extractor",
+    "adaptive_preprocessing_control": "Adaptive preprocessing + production regex field extractor",
+    "experimental_extraction": "Adaptive preprocessing + candidate-scored field extractor",
+    "same_ocr_engine": true,
+    "page_alignment": "Each sample is one page in this CLI; existing production document/PDF code is not changed."
+  },
+  "benchmark_execution": {
+    "status": "completed",
+    "result_file": "backend/experiments/results/phase9d_ocr/phase9d_ocr_benchmark.json",
+    "source_selection": "both",
+    "sample_count": 9,
+    "source_groups": {
+      "existing_project_synthetic_fixture": 1,
+      "controlled_synthetic_degradation": 8
+    },
+    "comparison_failures": 0,
+    "recognizer_warmup_ms": 25597.52,
+    "warmup_excluded_from_case_latency": true,
+    "peak_process_rss_mb_including_model": 2596.04,
+    "real_document_accuracy_claim": false
+  }
+}

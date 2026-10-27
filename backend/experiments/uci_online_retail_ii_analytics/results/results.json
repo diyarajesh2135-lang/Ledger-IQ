@@ -1,0 +1,415 @@
+{
+  "experiment_id": "ledgeriq-uci-online-retail-ii-analytics-arithmetic-v1",
+  "status": "executed",
+  "created_at_utc": "2026-10-15T07:28:59.673444+00:00",
+  "experiment": {
+    "feature": "existing production financial analytics aggregation",
+    "rows_evaluated": 502938,
+    "period_start": "2009-12-01",
+    "period_end": "2010-11-30",
+    "cutoff_exclusive": "2010-12-01",
+    "exact_duplicate_rows_retained": 6544,
+    "unit_of_observation": "UCI invoice-line item; each source row retained, including duplicate-looking lines, cancellation invoices, and returns",
+    "amount_definition": "Quantity × UnitPrice, in GBP; this is merchandise line value, not bank cash movement",
+    "baseline": "Independent Decimal accumulation from raw Quantity × Price with final totals rounded to 0.01 using ROUND_HALF_EVEN",
+    "leakage_controls": "No model is fitted. The evaluation period is filtered strictly before 2010-12-01 and therefore does not overlap the existing Online Retail 352 time window. The shared later window is used only for source-overlap measurement, not for this arithmetic experiment.",
+    "metrics": [
+      "aggregate inflow/outflow/net to the penny",
+      "mean line value to the penny",
+      "monthly in/out/net to the penny",
+      "monthly line counts",
+      "source row count"
+    ],
+    "conclusions_allowed": "Numerical correctness of generic application aggregations on this source schema and period only.",
+    "conclusions_forbidden": [
+      "fraud accuracy",
+      "confirmed anomaly quality",
+      "cash-flow correctness for businesses",
+      "expense classification accuracy",
+      "calibrated risk",
+      "audit/compliance effectiveness",
+      "Indian GST or OCR accuracy"
+    ]
+  },
+  "sources": {
+    "uci_online_retail_ii": {
+      "dataset_id": 502,
+      "url": "https://archive.ics.uci.edu/dataset/502/online+retail+ii",
+      "doi": "https://doi.org/10.24432/C5CG6D",
+      "license": "CC BY 4.0",
+      "workbook_name": "online_retail_II.xlsx",
+      "workbook_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+      "sheets": [
+        "Year 2009-2010",
+        "Year 2010-2011"
+      ],
+      "official_archive_sha256": "572e36277c2390fbfde10664750731e0a86f55e33470d91919085f0408e67bfb"
+    },
+    "uci_online_retail_352_overlap_comparator": {
+      "dataset_id": 352,
+      "url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+      "doi": "https://doi.org/10.24432/C5BW33",
+      "license": "CC BY 4.0",
+      "workbook_name": "Online Retail.xlsx",
+      "workbook_sha256": "43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d",
+      "official_archive_sha256": "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b"
+    },
+    "retrieved_from_official_uci_archives_on": "2026-10-15",
+    "attribution": "Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. CC BY 4.0.",
+    "raw_workbooks_in_project": false
+  },
+  "source_profile_evaluation_period": {
+    "rows": 502938,
+    "date_min": "2009-12-01T07:45:00",
+    "date_max": "2010-11-30T19:35:00",
+    "invalid_dates": 0,
+    "missing_by_column": {
+      "InvoiceNo": 0,
+      "StockCode": 0,
+      "Description": 2821,
+      "Quantity": 0,
+      "InvoiceDate": 0,
+      "UnitPrice": 0,
+      "CustomerID": 100207,
+      "Country": 0
+    },
+    "exact_duplicate_source_rows_retained": 6544,
+    "cancellation_invoice_rows": 9877,
+    "negative_quantity_rows": 11933,
+    "negative_line_value_rows": 9879,
+    "zero_unit_price_rows": 3509,
+    "unique_invoices": 27728,
+    "unique_customers": 4336,
+    "unique_products": 4622,
+    "unique_countries": 40,
+    "signed_line_value_gbp_unrounded": "9161996.184"
+  },
+  "source_profile_online_retail_ii_sheets": {
+    "Year 2009-2010": {
+      "rows": 525461,
+      "date_min": "2009-12-01T07:45:00",
+      "date_max": "2010-12-09T20:01:00",
+      "invalid_dates": 0,
+      "missing_by_column": {
+        "InvoiceNo": 0,
+        "StockCode": 0,
+        "Description": 2928,
+        "Quantity": 0,
+        "InvoiceDate": 0,
+        "UnitPrice": 0,
+        "CustomerID": 107927,
+        "Country": 0
+      },
+      "exact_duplicate_source_rows_retained": 6865,
+      "cancellation_invoice_rows": 10206,
+      "negative_quantity_rows": 12326,
+      "negative_line_value_rows": 10208,
+      "zero_unit_price_rows": 3687,
+      "unique_invoices": 28816,
+      "unique_customers": 4383,
+      "unique_products": 4632,
+      "unique_countries": 40,
+      "signed_line_value_gbp_unrounded": "9539484.634"
+    },
+    "Year 2010-2011": {
+      "rows": 541910,
+      "date_min": "2010-12-01T08:26:00",
+      "date_max": "2011-12-09T12:50:00",
+      "invalid_dates": 0,
+      "missing_by_column": {
+        "InvoiceNo": 0,
+        "StockCode": 0,
+        "Description": 1454,
+        "Quantity": 0,
+        "InvoiceDate": 0,
+        "UnitPrice": 0,
+        "CustomerID": 135080,
+        "Country": 0
+      },
+      "exact_duplicate_source_rows_retained": 5268,
+      "cancellation_invoice_rows": 9288,
+      "negative_quantity_rows": 10624,
+      "negative_line_value_rows": 9290,
+      "zero_unit_price_rows": 2515,
+      "unique_invoices": 25900,
+      "unique_customers": 4372,
+      "unique_products": 4070,
+      "unique_countries": 38,
+      "signed_line_value_gbp_unrounded": "9747765.934"
+    }
+  },
+  "source_profile_online_retail_352": {
+    "rows": 541909,
+    "date_min": "2010-12-01T08:26:00",
+    "date_max": "2011-12-09T12:50:00",
+    "invalid_dates": 0,
+    "missing_by_column": {
+      "InvoiceNo": 0,
+      "StockCode": 0,
+      "Description": 1454,
+      "Quantity": 0,
+      "InvoiceDate": 0,
+      "UnitPrice": 0,
+      "CustomerID": 135080,
+      "Country": 0
+    },
+    "exact_duplicate_source_rows_retained": 5268,
+    "cancellation_invoice_rows": 9288,
+    "negative_quantity_rows": 10624,
+    "negative_line_value_rows": 9290,
+    "zero_unit_price_rows": 2515,
+    "unique_invoices": 25900,
+    "unique_customers": 4372,
+    "unique_products": 4070,
+    "unique_countries": 38,
+    "signed_line_value_gbp_unrounded": "9747747.933999998"
+  },
+  "overlap": {
+    "comparison_fields": [
+      "InvoiceNo",
+      "StockCode",
+      "Description",
+      "Quantity",
+      "InvoiceDate",
+      "UnitPrice",
+      "CustomerID",
+      "Country"
+    ],
+    "online_retail_ii_shared_period_rows": 564433,
+    "online_retail_352_rows": 541909,
+    "all_column_row_fingerprint_matches_preserving_multiplicity": 541909,
+    "online_retail_ii_rows_without_matching_352_fingerprint": 22524,
+    "online_retail_352_rows_without_matching_ii_fingerprint": 0,
+    "fingerprint_method": "pandas 64-bit row-content fingerprint over all eight normalized columns; duplicate multiplicity preserved",
+    "identity_caveat": "Content fingerprints are a practical high-confidence overlap check, not a cryptographic proof; no source row is dropped or deduplicated."
+  },
+  "application_output": {
+    "total_transactions": 502938,
+    "total_inflow": 9867412.94,
+    "total_outflow": -705416.76,
+    "net_cash_flow": 9161996.18,
+    "average_transaction_value": 18.22,
+    "monthly_trend": [
+      {
+        "month": "2009-12",
+        "inflow": 825685.76,
+        "outflow": -25838.65,
+        "net": 799847.11,
+        "transaction_count": 45228.0
+      },
+      {
+        "month": "2010-01",
+        "inflow": 652708.5,
+        "outflow": -28675.61,
+        "net": 624032.89,
+        "transaction_count": 31555.0
+      },
+      {
+        "month": "2010-02",
+        "inflow": 553713.31,
+        "outflow": -20621.88,
+        "net": 533091.43,
+        "transaction_count": 29388.0
+      },
+      {
+        "month": "2010-03",
+        "inflow": 833570.13,
+        "outflow": -67721.37,
+        "net": 765848.76,
+        "transaction_count": 41511.0
+      },
+      {
+        "month": "2010-04",
+        "inflow": 681528.99,
+        "outflow": -90948.56,
+        "net": 590580.43,
+        "transaction_count": 34057.0
+      },
+      {
+        "month": "2010-05",
+        "inflow": 659858.86,
+        "outflow": -44536.03,
+        "net": 615322.83,
+        "transaction_count": 35323.0
+      },
+      {
+        "month": "2010-06",
+        "inflow": 752270.14,
+        "outflow": -72483.53,
+        "net": 679786.61,
+        "transaction_count": 39983.0
+      },
+      {
+        "month": "2010-07",
+        "inflow": 650712.94,
+        "outflow": -75476.58,
+        "net": 575236.36,
+        "transaction_count": 33383.0
+      },
+      {
+        "month": "2010-08",
+        "inflow": 697274.91,
+        "outflow": -40498.57,
+        "net": 656776.34,
+        "transaction_count": 33306.0
+      },
+      {
+        "month": "2010-09",
+        "inflow": 924333.01,
+        "outflow": -70682.58,
+        "net": 853650.43,
+        "transaction_count": 42091.0
+      },
+      {
+        "month": "2010-10",
+        "inflow": 1165483.91,
+        "outflow": -120315.56,
+        "net": 1045168.35,
+        "transaction_count": 59098.0
+      },
+      {
+        "month": "2010-11",
+        "inflow": 1470272.48,
+        "outflow": -47617.84,
+        "net": 1422654.64,
+        "transaction_count": 78015.0
+      }
+    ]
+  },
+  "independent_reference": {
+    "total_transactions": 502938,
+    "valid_amount_rows": 502938,
+    "total_inflow": "9867412.94",
+    "total_outflow": "-705416.76",
+    "net_line_value": "9161996.18",
+    "average_line_value": "18.22",
+    "monthly_trend": [
+      {
+        "month": "2009-12",
+        "inflow": "825685.76",
+        "outflow": "-25838.65",
+        "net": "799847.11",
+        "transaction_count": 45228
+      },
+      {
+        "month": "2010-01",
+        "inflow": "652708.50",
+        "outflow": "-28675.61",
+        "net": "624032.89",
+        "transaction_count": 31555
+      },
+      {
+        "month": "2010-02",
+        "inflow": "553713.31",
+        "outflow": "-20621.88",
+        "net": "533091.43",
+        "transaction_count": 29388
+      },
+      {
+        "month": "2010-03",
+        "inflow": "833570.13",
+        "outflow": "-67721.37",
+        "net": "765848.76",
+        "transaction_count": 41511
+      },
+      {
+        "month": "2010-04",
+        "inflow": "681528.99",
+        "outflow": "-90948.56",
+        "net": "590580.43",
+        "transaction_count": 34057
+      },
+      {
+        "month": "2010-05",
+        "inflow": "659858.86",
+        "outflow": "-44536.03",
+        "net": "615322.83",
+        "transaction_count": 35323
+      },
+      {
+        "month": "2010-06",
+        "inflow": "752270.14",
+        "outflow": "-72483.53",
+        "net": "679786.61",
+        "transaction_count": 39983
+      },
+      {
+        "month": "2010-07",
+        "inflow": "650712.94",
+        "outflow": "-75476.58",
+        "net": "575236.36",
+        "transaction_count": 33383
+      },
+      {
+        "month": "2010-08",
+        "inflow": "697274.91",
+        "outflow": "-40498.57",
+        "net": "656776.34",
+        "transaction_count": 33306
+      },
+      {
+        "month": "2010-09",
+        "inflow": "924333.01",
+        "outflow": "-70682.58",
+        "net": "853650.43",
+        "transaction_count": 42091
+      },
+      {
+        "month": "2010-10",
+        "inflow": "1165483.91",
+        "outflow": "-120315.56",
+        "net": "1045168.35",
+        "transaction_count": 59098
+      },
+      {
+        "month": "2010-11",
+        "inflow": "1470272.48",
+        "outflow": "-47617.84",
+        "net": "1422654.64",
+        "transaction_count": 78015
+      }
+    ],
+    "rounding": "Amounts are Quantity × UnitPrice in GBP; final displayed totals are quantized to 0.01 using ROUND_HALF_EVEN to mirror Python round(..., 2)."
+  },
+  "numeric_comparison": {
+    "passed": true,
+    "aggregate_comparisons": {
+      "total_inflow": {
+        "application": "9867412.94",
+        "independent_reference": "9867412.94",
+        "absolute_error_gbp": "0.00",
+        "match_to_penny": true
+      },
+      "total_outflow": {
+        "application": "-705416.76",
+        "independent_reference": "-705416.76",
+        "absolute_error_gbp": "0.00",
+        "match_to_penny": true
+      },
+      "net_cash_flow": {
+        "application": "9161996.18",
+        "independent_reference": "9161996.18",
+        "absolute_error_gbp": "0.00",
+        "match_to_penny": true
+      },
+      "average_transaction_value": {
+        "application": "18.22",
+        "independent_reference": "18.22",
+        "absolute_error_gbp": "0.00",
+        "match_to_penny": true
+      }
+    },
+    "application_line_count_matches_source_rows": true,
+    "application_month_count": 12,
+    "reference_month_count": 12,
+    "monthly_mismatch_count": 0,
+    "maximum_monthly_absolute_error_gbp": "0.00",
+    "monthly_mismatch_examples": [],
+    "interpretation": "This is a deterministic arithmetic check on real invoice-line merchandise values; it is not a fraud, classification, cash-flow, risk-score, or accounting-compliance accuracy evaluation."
+  },
+  "environment": {
+    "python": "3.12.3",
+    "pandas": "2.2.3"
+  },
+  "raw_data_handling": "Official workbooks were staged under /tmp for this run and are not copied to the repository or deliverable ZIP."
+}

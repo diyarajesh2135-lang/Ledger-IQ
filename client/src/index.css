@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-subtle: var(--subtle);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-teal: var(--teal);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+}
+
+/*
+ * LedgerIQ — dark glass theme.
+ * Near-black canvas lit by violet and teal aurora glows; every work surface is frosted glass.
+ * To make teal the lead colour, swap --accent/--accent-2 with --teal below.
+ */
+:root {
+  --bg: #07070d;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-2: rgba(255, 255, 255, 0.07);
+  --surface-solid: rgba(17, 15, 30, 0.86);
+  --subtle: rgba(167, 139, 250, 0.09);
+  --fg: #eceaf6;
+  --muted: #a3a1bd;
+  --faint: #6f6d8a;
+  --line: rgba(255, 255, 255, 0.07);
+  --edge: rgba(255, 255, 255, 0.11);
+  --accent: #8b5cf6;
+  --accent-2: #6d28d9;
+  --accent-strong: #b9a2ff;
+  --teal: #2dd4bf;
+  --on-accent: #ffffff;
+  --danger: #fb7185;
+  --warn: #fbbf24;
+  --ok: #34d399;
+  --glow: rgba(139, 92, 246, 0.55);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -28px rgba(0, 0, 0, 0.8);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 40px 80px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  color-scheme: dark;
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html, body, #root { min-height: 100%; }
+  body {
+    color: var(--fg);
+    background:
+      radial-gradient(60rem 34rem at 50% -14rem, rgba(124, 58, 237, 0.34), transparent 70%),
+      radial-gradient(40rem 30rem at 100% 10%, rgba(192, 38, 211, 0.12), transparent 70%),
+      radial-gradient(44rem 34rem at -10% 100%, rgba(45, 212, 191, 0.12), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled), a[href], label[for], summary, [role="button"] { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: rgba(139, 92, 246, 0.35); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  option { background: #15131f; color: var(--fg); }
+}
+
+@layer utilities {
+  .font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.005em; }
+  /* Frosted glass work surface */
+  .panel {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+  }
+  /* Heavier glass for overlays (drawers, dialogs, menus, assistant) */
+  .glass-strong {
+    background: linear-gradient(180deg, rgba(30, 26, 52, 0.82), rgba(14, 12, 26, 0.9));
+    border: 1px solid var(--edge);
+    box-shadow: var(--shadow-lg);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    backdrop-filter: blur(28px) saturate(150%);
+  }
+  .btn-glow {
+    background: linear-gradient(135deg, #9d6bff 0%, var(--accent) 45%, var(--accent-2) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 26px -8px var(--glow);
+  }
+  .btn-glow:hover:not(:disabled) { filter: brightness(1.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 32px -6px var(--glow); }
+  .text-gradient {
+    background: linear-gradient(100deg, #f5f3ff 10%, #c4b5fd 45%, #5eead4 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .veil { background: rgba(4, 3, 12, 0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+}
+
+@layer components {
+  /* Manrope's tabular "1" is padded wide ("1 1"); use proportional figures everywhere. */
+  .num { font-variant-numeric: lining-nums proportional-nums; }
+  .table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .table th {
+    position: sticky; top: 0; z-index: 1;
+    text-align: left; font-weight: 600; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint);
+    padding: 10px 14px; background: rgba(20, 18, 34, 0.92); border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  .table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .table tbody tr:last-child td { border-bottom: 0; }
+  .table tr.row-link { cursor: pointer; }
+  .table tr.row-link:hover td { background: rgba(167, 139, 250, 0.06); }
+  .table tr.row-active td { background: rgba(167, 139, 250, 0.12); }
+  .table .r { text-align: right; }
+  .table.compact td { padding: 8px 12px; }
+  .table.compact th { padding: 8px 12px; }
+  details > summary { list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  .link { color: var(--accent-strong); font-weight: 600; }
+  .link:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .prose-answer p + p, .prose-answer ul + p, .prose-answer p + ul { margin-top: 0.5rem; }
+  .prose-answer ul { list-style: disc; padding-left: 1.1rem; }
+}
+
+@keyframes tour-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in { from { transform: translateX(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
+@keyframes pulse-glow { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+.animate-tour-in { animation: tour-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-fade-in { animation: fade-in 0.2s ease both; }
+.animate-slide-in { animation: slide-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-float { animation: float 7s ease-in-out infinite; }
+.animate-pulse-glow { animation: pulse-glow 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-tour-in, .animate-fade-in, .animate-slide-in, .animate-float, .animate-pulse-glow { animation: none; }
+}

@@ -1,0 +1,1459 @@
+===== app/api/routes/analysis.py =====
+"""
+Financial intelligence pipeline endpoints.
+
+Operates on an already-uploaded dataset (see `upload.py` for ingestion):
+
+    classify        -> POST /api/v1/analysis/{dataset_id}/classify
+    anomalies       -> POST /api/v1/analysis/{dataset_id}/anomalies
+    analytics       -> GET  /api/v1/analysis/{dataset_id}/analytics
+    risk             -> GET  /api/v1/analysis/{dataset_id}/risk
+    recommendations -> GET  /api/v1/analysis/{dataset_id}/recommendations
+    full pipeline    -> POST /api/v1/analysis/{dataset_id}/full
+"""
+from fastapi import APIRouter, Depends, status
+
+from app.config import Settings, get_settings
+from app.models.schemas import (
+    AnalyticsResponse,
+    AnomalyDetectionResponse,
+    ClassificationResponse,
+    FullAnalysisResponse,
+    RecommendationsResponse,
+    RiskAssessmentResponse,
+)
+from app.models.xai_schemas import (
+    AnomalyExplainRequest,
+    AnomalyExplanation,
+    ClassificationExplainRequest,
+    ClassificationExplanation,
+    RiskExplanation,
+)
+from app.services import analysis_pipeline, dataset_store
+from app.services import xai_service
+from app.logging_config import get_logger
+
+logger = get_logger(__name__)
+router = APIRouter(prefix="/analysis", tags=["Financial Intelligence Pipeline"])
+
+
+@router.post(
+    "/{dataset_id}/classify",
+    response_model=ClassificationResponse,
+    summary="Classify transactions into CA-relevant categories",
+)
+def classify(dataset_id: str, settings: Settings = Depends(get_settings)) -> ClassificationResponse:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    result = analysis_pipeline.run_classification_stage(df, dataset_id)
+    result.pop("_df", None)
+    return ClassificationResponse(**result)
+
+
+@router.post(
+    "/{dataset_id}/anomalies",
+    response_model=AnomalyDetectionResponse,
+    summary="Detect anomalous transactions (Isolation Forest + statistical rules)",
+)
+def detect_anomalies(dataset_id: str, settings: Settings = Depends(get_settings)) -> AnomalyDetectionResponse:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    classification_result = analysis_pipeline.run_classification_stage(df, dataset_id)
+    classified_df = classification_result.pop("_df")
+    result = analysis_pipeline.run_anomaly_stage(classified_df, dataset_id)
+    result.pop("_df", None)
+    return AnomalyDetectionResponse(**result)
+
+
+@router.get(
+    "/{dataset_id}/analytics",
+    response_model=AnalyticsResponse,
+    summary="Compute real financial analytics for the dataset",
+)
+def get_analytics(dataset_id: str, settings: Settings = Depends(get_settings)) -> AnalyticsResponse:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    classification_result = analysis_pipeline.run_classification_stage(df, dataset_id)
+    classified_df = classification_result.pop("_df")
+    anomaly_result = analysis_pipeline.run_anomaly_stage(classified_df, dataset_id)
+    scored_df = anomaly_result.pop("_df")
+    result = analysis_pipeline.run_analytics_stage(scored_df, dataset_id)
+    return AnalyticsResponse(**result)
+
+
+@router.get(
+    "/{dataset_id}/risk",
+    response_model=RiskAssessmentResponse,
+    summary="Compute a transparent financial risk score",
+)
+def get_risk(dataset_id: str, settings: Settings = Depends(get_settings)) -> RiskAssessmentResponse:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    classification_result = analysis_pipeline.run_classification_stage(df, dataset_id)
+    classified_df = classification_result.pop("_df")
+    anomaly_result = analysis_pipeline.run_anomaly_stage(classified_df, dataset_id)
+    scored_df = anomaly_result.pop("_df")
+    analytics_result = analysis_pipeline.run_analytics_stage(scored_df, dataset_id)
+    result = analysis_pipeline.run_risk_stage(scored_df, analytics_result, dataset_id)
+    return RiskAssessmentResponse(**result)
+
+
+@router.get(
+    "/{dataset_id}/recommendations",
+    response_model=RecommendationsResponse,
+    summary="Generate CA recommendations from actual findings",
+)
+def get_recommendations(dataset_id: str, settings: Settings = Depends(get_settings)) -> RecommendationsResponse:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    classification_result = analysis_pipeline.run_classification_stage(df, dataset_id)
+    classified_df = classification_result.pop("_df")
+    anomaly_result = analysis_pipeline.run_anomaly_stage(classified_df, dataset_id)
+    scored_df = anomaly_result.pop("_df")
+    analytics_result = analysis_pipeline.run_analytics_stage(scored_df, dataset_id)
+    risk_result = analysis_pipeline.run_risk_stage(scored_df, analytics_result, dataset_id)
+    result = analysis_pipeline.run_recommendations_stage(scored_df, analytics_result, risk_result, dataset_id)
+    return RecommendationsResponse(**result)
+
+
+@router.post(
+    "/{dataset_id}/full",
+    response_model=FullAnalysisResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Run the complete end-to-end pipeline: classify -> anomalies -> analytics -> risk -> recommendations",
+)
+def run_full_pipeline(dataset_id: str, settings: Settings = Depends(get_settings)) -> FullAnalysisResponse:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    meta = dataset_store.load_dataset_meta(dataset_id, settings)
+    result = analysis_pipeline.run_full_pipeline(df, dataset_id, meta.get("original_filename", ""))
+    return FullAnalysisResponse(**result)
+
+
+@router.post(
+    "/{dataset_id}/classification/explain",
+    response_model=ClassificationExplanation,
+    summary="Explain an individual transaction classification",
+)
+def explain_classification(
+    dataset_id: str,
+    request: ClassificationExplainRequest,
+    settings: Settings = Depends(get_settings),
+) -> ClassificationExplanation:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    return ClassificationExplanation(**xai_service.explain_classification(df, dataset_id, request.transaction_id))
+
+
+@router.post(
+    "/{dataset_id}/anomalies/explain",
+    response_model=AnomalyExplanation,
+    summary="Explain why an individual transaction was or was not flagged",
+)
+def explain_anomaly(
+    dataset_id: str,
+    request: AnomalyExplainRequest,
+    settings: Settings = Depends(get_settings),
+) -> AnomalyExplanation:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    return AnomalyExplanation(**xai_service.explain_anomaly(df, dataset_id, request.transaction_id))
+
+
+@router.get(
+    "/{dataset_id}/risk/explain",
+    response_model=RiskExplanation,
+    summary="Explain the existing financial risk score",
+)
+def explain_risk(dataset_id: str, settings: Settings = Depends(get_settings)) -> RiskExplanation:
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    return RiskExplanation(**xai_service.explain_risk(df, dataset_id))
+===== app/api/routes/rag_documents.py =====
+"""RAG API endpoints for documents, querying, status, and index rebuild."""
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, UploadFile, status
+
+from app.config import Settings, get_settings
+from app.dependencies.security import get_optional_user
+from app.core.exceptions import DocumentValidationError, DuplicateDocumentError
+from app.models.rag_schemas import (
+    DocumentMetadata,
+    DocumentUploadResponse,
+    IndexRebuildResponse,
+    RAGQueryRequest,
+    RAGQueryResponse,
+    RAGStatusResponse,
+    RetrievedChunk,
+)
+from app.services import rag_document_store
+from app.services.rag_chunking_service import chunk_document_text
+from app.services.rag_document_service import extract_text, save_raw_document, validate_and_extract
+from app.services.rag_embedding_service import RAGEmbeddingService
+from app.services.rag_service import RAGService
+from app.services.prompt_security_service import validate_query
+from app.services.rag_vector_store import RAGVectorStore
+from app.logging_config import get_logger
+
+logger = get_logger(__name__)
+router = APIRouter(prefix="/rag", tags=["RAG"])
+
+
+@router.post(
+    "/documents",
+    response_model=DocumentUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a RAG knowledge document (TXT/PDF/DOCX)",
+)
+async def upload_rag_document(
+    file: UploadFile = File(..., description="TXT, PDF, or DOCX knowledge document"),
+    settings: Settings = Depends(get_settings),
+) -> DocumentUploadResponse:
+    filename = file.filename or "unnamed-document"
+    content = await file.read()
+    logger.info("Received RAG document upload: filename='%s', size=%d bytes", filename, len(content))
+
+    text, extension, page_count, checksum = validate_and_extract(content, filename, settings)
+    existing = rag_document_store.find_by_checksum(checksum, settings)
+    if existing is not None:
+        raise DuplicateDocumentError(
+            "This document has already been uploaded.",
+            details={
+                "checksum_sha256": checksum,
+                "existing_document_id": existing.get("document_id"),
+            },
+        )
+
+    document_id = uuid4().hex
+    raw_path = save_raw_document(content, document_id, extension, settings)
+    uploaded_at = datetime.now(timezone.utc)
+    metadata = {
+        "document_id": document_id,
+        "filename": filename,
+        "file_type": extension,
+        "file_size_bytes": len(content),
+        "checksum_sha256": checksum,
+        "page_count": page_count,
+        "chunk_count": 0,
+        "uploaded_at": uploaded_at.isoformat(),
+        "extraction_status": "extracted",
+        "extracted_character_count": len(text),
+        "raw_document_path": str(raw_path),
+    }
+    try:
+        rag_document_store.save_metadata(metadata, settings)
+    except Exception:
+        raw_path.unlink(missing_ok=True)
+        raise
+
+    return DocumentUploadResponse(
+        document_id=document_id,
+        filename=filename,
+        status="uploaded",
+        chunks_indexed=0,
+        message="Document validated, text extracted, and metadata persisted. Run index rebuild to make it searchable.",
+    )
+
+
+@router.post(
+    "/query",
+    response_model=RAGQueryResponse,
+    summary="Query the grounded RAG knowledge base",
+)
+def query_rag(
+    request: RAGQueryRequest,
+    settings: Settings = Depends(get_settings),
+    user=Depends(get_optional_user),
+) -> RAGQueryResponse:
+    question = validate_query(request.question, user=user, settings=settings)
+    result = RAGService(settings=settings).answer(
+        query=question,
+        top_k=request.top_k,
+        financial_context=request.financial_context,
+    )
+    retrieved_chunks = [
+        RetrievedChunk(
+            chunk_id=chunk["chunk_id"],
+            document_id=chunk["document_id"],
+            document_name=chunk.get("document_name", chunk["document_id"]),
+            chunk_index=chunk["chunk_index"],
+            page_number=chunk.get("page_number"),
+            similarity_score=chunk["similarity_score"],
+            text=chunk["text"],
+        )
+        for chunk in result.retrieved_chunks
+    ]
+    return RAGQueryResponse(
+        question=result.question,
+        answer=result.answer,
+        sources=result.sources,
+        retrieved_chunks=retrieved_chunks,
+        provider=result.provider,
+        model=result.model,
+        grounded=result.grounded,
+        generation_status=result.generation_status,
+        confidence_note=result.confidence_note,
+    )
+
+
+@router.get(
+    "/status",
+    response_model=RAGStatusResponse,
+    summary="Get RAG knowledge-base and provider status",
+)
+def rag_status(settings: Settings = Depends(get_settings)) -> RAGStatusResponse:
+    records = rag_document_store.list_metadata(settings)
+    index_available = False
+    total_chunks = 0
+    embedding_dimension = None
+    if (Path(settings.RAG_INDEX_DIR) / "rag_vectors.faiss").exists() and (
+        Path(settings.RAG_INDEX_DIR) / "rag_vectors_metadata.json"
+    ).exists():
+        try:
+            store = RAGVectorStore(settings=settings)
+            index_available = True
+            total_chunks = store.vector_count
+            embedding_dimension = store.dimension
+        except (OSError, ValueError, RuntimeError):
+            logger.warning("RAG index files exist but could not be loaded", exc_info=True)
+
+    indexed_documents = [DocumentMetadata(**record) for record in records]
+    provider = (settings.LLM_PROVIDER or "none").strip().lower() or "none"
+    return RAGStatusResponse(
+        index_available=index_available,
+        total_documents=len(records),
+        total_chunks=total_chunks,
+        embedding_model=settings.EMBEDDING_MODEL_NAME,
+        embedding_backend="sentence-transformers",
+        embedding_dimension=embedding_dimension,
+        llm_provider=provider,
+        llm_model=settings.LLM_MODEL,
+        llm_configured=bool(settings.LLM_PROVIDER and settings.LLM_API_KEY),
+        indexed_documents=indexed_documents,
+    )
+
+
+@router.post(
+    "/index/rebuild",
+    response_model=IndexRebuildResponse,
+    summary="Rebuild the FAISS RAG index from stored documents",
+)
+def rebuild_rag_index(settings: Settings = Depends(get_settings)) -> IndexRebuildResponse:
+    records = rag_document_store.list_metadata(settings)
+    embedding_service = RAGEmbeddingService(settings=settings)
+    vector_store = RAGVectorStore(
+        settings=settings,
+        dimension=embedding_service.dimension,
+        auto_load=False,
+    )
+
+    for record in records:
+        raw_path = Path(record.get("raw_document_path", ""))
+        if not raw_path.exists():
+            raise DocumentValidationError(
+                f"Stored document '{record.get('filename', record.get('document_id'))}' is missing.",
+                details={"document_id": record.get("document_id")},
+            )
+        content = raw_path.read_bytes()
+        extension = record.get("file_type", Path(record["filename"]).suffix.lower())
+        extracted_text, _ = extract_text(content, record["filename"], extension)
+        chunks = chunk_document_text(extracted_text, record["document_id"], settings)
+        vector_store.add_embeddings(embedding_service.embed_chunks(chunks))
+
+    vector_store.save()
+    return IndexRebuildResponse(
+        status="rebuilt",
+        total_documents=len(records),
+        total_chunks=vector_store.vector_count,
+        embedding_backend="sentence-transformers",
+        message="FAISS index rebuilt from stored RAG documents.",
+    )
+===== app/api/routes/invoices.py =====
+"""Invoice intelligence API routes."""
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, UploadFile
+
+from app.config import Settings, get_settings
+from app.core.exceptions import AppError, DocumentNotFoundError, UnsupportedFileTypeError
+from app.models.invoice_schemas import (
+    DuplicateDetectionResult, InvoiceData, InvoiceDetailResponse, InvoiceDuplicateRequest,
+    InvoiceReconciliationRequest, InvoiceStatus, InvoiceTransactionResponse,
+    InvoiceUploadResponse, InvoiceValidationResult, OCRResult, ReconciliationResult,
+)
+from app.services import invoice_store
+from app.services.invoice_duplicate_service import detect_duplicate
+from app.services.invoice_extraction_service import extract_invoice
+from app.services.invoice_ocr_service import InvoiceOCRService
+from app.services.invoice_preprocessing_service import preprocess_document
+from app.services.invoice_reconciliation_service import reconcile_invoice
+from app.services.invoice_transaction_service import invoice_to_transaction
+from app.services.invoice_validation_service import validate_invoice
+
+router = APIRouter(prefix="/invoices", tags=["Invoices"])
+
+
+def _record_or_404(invoice_id: str, settings: Settings):
+    try: return invoice_store.get(invoice_id, settings)
+    except FileNotFoundError as exc: raise DocumentNotFoundError(f"Invoice '{invoice_id}' was not found", {"invoice_id": invoice_id}) from exc
+
+
+@router.post("/upload", response_model=InvoiceUploadResponse, status_code=201)
+async def upload_invoice(file: UploadFile = File(...), settings: Settings = Depends(get_settings)):
+    filename = file.filename or "invoice"
+    extension = Path(filename).suffix.lower()
+    if extension not in {".jpg", ".jpeg", ".png", ".tiff", ".bmp", ".webp", ".pdf"}:
+        raise UnsupportedFileTypeError("Unsupported invoice type", {"filename": filename})
+    content = await file.read()
+    invoice_id = uuid4().hex
+    pages = preprocess_document(content, extension)
+    ocr_results = InvoiceOCRService().recognize_document(pages)
+    extracted = extract_invoice(ocr_results, invoice_id)
+    validation = validate_invoice(extracted)
+    record = {"invoice_id": invoice_id, "filename": filename, "status": InvoiceStatus.VALIDATED.value, "ocr": [item.model_dump() for item in ocr_results], "extracted": extracted.model_dump(), "validation": validation.model_dump()}
+    invoice_store.save(record, settings)
+    (settings.DATA_DIR / "invoices").mkdir(parents=True, exist_ok=True)
+    (settings.DATA_DIR / "invoices" / f"{invoice_id}{extension}").write_bytes(content)
+    return InvoiceUploadResponse(invoice_id=invoice_id, filename=filename, status=InvoiceStatus.VALIDATED, message="Invoice processed, extracted, and validated")
+
+
+@router.get("/{invoice_id}", response_model=InvoiceDetailResponse)
+def get_invoice(invoice_id: str, settings: Settings = Depends(get_settings)):
+    record = _record_or_404(invoice_id, settings)
+    ocr = record.get("ocr", [])
+    combined_ocr = OCRResult(text="\n".join(item.get("text", "") for item in ocr), tokens=[token for item in ocr for token in item.get("tokens", [])]) if ocr else None
+    return InvoiceDetailResponse(invoice_id=invoice_id, filename=record["filename"], status=record["status"], ocr=combined_ocr, extracted=record.get("extracted"), validation=record.get("validation"))
+
+
+@router.post("/{invoice_id}/validate", response_model=InvoiceValidationResult)
+def validate_endpoint(invoice_id: str, settings: Settings = Depends(get_settings)):
+    record = _record_or_404(invoice_id, settings)
+    result = validate_invoice(InvoiceData(**record["extracted"]))
+    record["validation"] = result.model_dump(); invoice_store.save(record, settings)
+    return result
+
+
+@router.post("/{invoice_id}/transaction", response_model=InvoiceTransactionResponse)
+def transaction_endpoint(invoice_id: str, settings: Settings = Depends(get_settings)):
+    record = _record_or_404(invoice_id, settings)
+    transaction = invoice_to_transaction(InvoiceData(**record["extracted"]), row_id=0)
+    return InvoiceTransactionResponse(invoice_id=invoice_id, transaction=transaction)
+
+
+@router.post("/{invoice_id}/reconcile", response_model=ReconciliationResult)
+def reconcile_endpoint(invoice_id: str, request: InvoiceReconciliationRequest, settings: Settings = Depends(get_settings)):
+    record = _record_or_404(invoice_id, settings)
+    return reconcile_invoice(InvoiceData(**record["extracted"]), request.transactions)
+
+
+@router.post("/{invoice_id}/duplicate-check", response_model=DuplicateDetectionResult)
+def duplicate_endpoint(invoice_id: str, request: InvoiceDuplicateRequest, settings: Settings = Depends(get_settings)):
+    record = _record_or_404(invoice_id, settings)
+    return detect_duplicate(InvoiceData(**record["extracted"]), request.candidates)
+===== app/api/routes/audit.py =====
+"""Audit-assistance API and human-review workflow endpoints."""
+from typing import List
+
+from fastapi import APIRouter, Depends
+
+from app.config import Settings, get_settings
+from app.models.audit_schemas import (
+    AuditFinding,
+    AuditRunRequest,
+    AuditRunResponse,
+    AuditReviewUpdate,
+    AuditSummary,
+)
+from app.services import audit_service, dataset_store
+
+router = APIRouter(prefix="/audit", tags=["Audit Assistance"])
+
+
+@router.post("/{dataset_id}/run", response_model=AuditRunResponse)
+def run_audit(dataset_id: str, request: AuditRunRequest = AuditRunRequest(), settings: Settings = Depends(get_settings)) -> AuditRunResponse:
+    dataset_store.load_dataset_meta(dataset_id, settings)
+    result = audit_service.run_audit(
+        dataset_id=dataset_id,
+        settings=settings,
+        expect_supporting_documents=request.expect_supporting_documents,
+        run_policy_review=request.run_policy_review,
+    )
+    return AuditRunResponse(**result)
+
+
+@router.get("/{dataset_id}/summary", response_model=AuditSummary)
+def get_summary(dataset_id: str, settings: Settings = Depends(get_settings)) -> AuditSummary:
+    dataset_store.load_dataset_meta(dataset_id, settings)
+    return AuditSummary(**audit_service.get_summary(dataset_id, settings))
+
+
+@router.get("/{dataset_id}/findings", response_model=List[AuditFinding])
+def get_findings(dataset_id: str, settings: Settings = Depends(get_settings)) -> List[AuditFinding]:
+    dataset_store.load_dataset_meta(dataset_id, settings)
+    return [AuditFinding(**finding) for finding in audit_service.get_findings(dataset_id, settings)]
+
+
+@router.get("/{dataset_id}/findings/{finding_id}", response_model=AuditFinding)
+def get_finding(dataset_id: str, finding_id: str, settings: Settings = Depends(get_settings)) -> AuditFinding:
+    dataset_store.load_dataset_meta(dataset_id, settings)
+    return AuditFinding(**audit_service.get_finding(dataset_id, finding_id, settings))
+
+
+@router.patch("/{dataset_id}/findings/{finding_id}/review", response_model=AuditFinding)
+def update_review(
+    dataset_id: str,
+    finding_id: str,
+    request: AuditReviewUpdate,
+    settings: Settings = Depends(get_settings),
+) -> AuditFinding:
+    dataset_store.load_dataset_meta(dataset_id, settings)
+    result = audit_service.update_review(dataset_id, finding_id, request.model_dump(exclude_none=True), settings)
+    return AuditFinding(**result)
+===== app/api/routes/reports.py =====
+"""Reporting API for JSON and downloadable PDF exports."""
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse
+
+from app.config import Settings, get_settings
+from app.models.report_schemas import AuditReport, FinancialReport
+from app.services import dataset_store, report_service
+from app.dependencies.security import enforce_organization, get_optional_user
+
+router = APIRouter(prefix="/reports", tags=["Reports"])
+
+
+def _validate_dataset(dataset_id: str, settings: Settings, user=None, request=None) -> None:
+    meta = dataset_store.load_dataset_meta(dataset_id, settings)
+    if user:
+        enforce_organization(meta.get("organization_id"), user, request)
+
+
+@router.get("/{dataset_id}/financial", response_model=FinancialReport)
+def financial_report(dataset_id: str, settings: Settings = Depends(get_settings), user=Depends(get_optional_user), request: Request = None) -> FinancialReport:
+    _validate_dataset(dataset_id, settings, user, request)
+    report, _ = report_service.save_report_json("financial", dataset_id, settings)
+    return report
+
+
+@router.get("/{dataset_id}/audit", response_model=AuditReport)
+def audit_report(dataset_id: str, settings: Settings = Depends(get_settings), user=Depends(get_optional_user), request: Request = None) -> AuditReport:
+    _validate_dataset(dataset_id, settings, user, request)
+    report, _ = report_service.save_report_json("audit", dataset_id, settings)
+    return report
+
+
+@router.get("/{dataset_id}/financial/pdf", response_class=FileResponse)
+def financial_report_pdf(dataset_id: str, settings: Settings = Depends(get_settings), user=Depends(get_optional_user), request: Request = None) -> FileResponse:
+    _validate_dataset(dataset_id, settings, user, request)
+    _, path = report_service.save_report_pdf("financial", dataset_id, settings)
+    return FileResponse(path, media_type="application/pdf", filename=path.name)
+
+
+@router.get("/{dataset_id}/audit/pdf", response_class=FileResponse)
+def audit_report_pdf(dataset_id: str, settings: Settings = Depends(get_settings), user=Depends(get_optional_user), request: Request = None) -> FileResponse:
+    _validate_dataset(dataset_id, settings, user, request)
+    _, path = report_service.save_report_pdf("audit", dataset_id, settings)
+    return FileResponse(path, media_type="application/pdf", filename=path.name)
+===== app/api/routes/security.py =====
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
+from app.config import Settings, get_settings
+from app.dependencies.security import get_current_user, require_admin
+from app.services import auth_service, security_logging_service
+
+router = APIRouter(tags=["Security"])
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str = Field(min_length=12)
+    organization_id: str = Field(min_length=1, max_length=128)
+    role: str = "ACCOUNTANT"
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+@router.post("/auth/register", status_code=201)
+def register(payload: RegisterRequest, settings: Settings = Depends(get_settings)):
+    role = payload.role.upper()
+    if role not in {"ADMIN", "ACCOUNTANT", "VIEWER"}:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail="Unsupported role.")
+    return auth_service.register_user(payload.email, payload.password, payload.organization_id, role, settings)
+
+@router.post("/auth/login")
+def login(payload: LoginRequest, request: Request, settings: Settings = Depends(get_settings)):
+    user = auth_service.authenticate_user(payload.email, payload.password, settings)
+    token, expires = auth_service.create_access_token(user, settings)
+    security_logging_service.record_event("AUTHENTICATION_SUCCESS", "ALLOWED", user=user, request=request, settings=settings)
+    return {"access_token": token, "token_type": "bearer", "expires_in": expires, "user": auth_service._safe_user(user)}
+
+@router.get("/auth/me")
+def me(user=Depends(get_current_user)):
+    return auth_service._safe_user(user)
+
+@router.get("/security/status")
+def security_status(user=Depends(get_current_user), settings: Settings = Depends(get_settings)):
+    return {"authentication": True, "jwt": True, "password_hashing": "argon2", "rbac": True, "organization_isolation": True, "secure_uploads": True, "rate_limiting": True, "security_logging": True, "prompt_injection_defense": True, "environment": settings.ENVIRONMENT, "user_role": user.get("role")}
+
+@router.get("/security/events")
+def security_events(limit: int = Query(100, ge=1, le=1000), user=Depends(require_admin), settings: Settings = Depends(get_settings)):
+    return security_logging_service.list_events(settings, limit=limit)
+
+@router.get("/security/summary")
+def security_summary(user=Depends(require_admin), settings: Settings = Depends(get_settings)):
+    return security_logging_service.summary(settings)
+===== app/api/routes/upload.py =====
+"""
+Data ingestion endpoints: upload a transactions file, list processed
+datasets, and fetch a dataset summary.
+"""
+from datetime import datetime, timezone
+from typing import List
+
+from fastapi import APIRouter, Depends, File, UploadFile, status, HTTPException
+
+from app.config import Settings, get_settings
+from app.dependencies.security import get_optional_user
+from app.models.schemas import DatasetSummaryResponse, UploadResponse
+from app.services import dataset_store
+from app.services.file_validation import validate_and_parse_upload
+from app.services.preprocessing import preprocess_transactions
+from app.logging_config import get_logger
+
+logger = get_logger(__name__)
+router = APIRouter(tags=["Data Ingestion"])
+
+
+def _preview_rows(df, n: int = 5) -> List[dict]:
+    preview_df = df.head(n).copy()
+    for col in preview_df.columns:
+        if preview_df[col].dtype.kind == "M":  # datetime64
+            preview_df[col] = preview_df[col].dt.strftime("%Y-%m-%d")
+    return preview_df.where(preview_df.notna(), None).to_dict(orient="records")
+
+
+@router.post(
+    "/upload",
+    response_model=UploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a financial transactions file (CSV/Excel)",
+)
+async def upload_transactions(
+    file: UploadFile = File(..., description="CSV or Excel file of transactions"),
+    settings: Settings = Depends(get_settings),
+    user=Depends(get_optional_user),
+) -> UploadResponse:
+    content = await file.read()
+    logger.info("Received upload request: filename='%s', size=%d bytes", file.filename, len(content))
+
+    raw_df, extension = validate_and_parse_upload(content, file.filename, settings)
+    clean_df, quality_report = preprocess_transactions(raw_df)
+
+    meta = dataset_store.save_dataset(
+        clean_df,
+        original_filename=file.filename,
+        settings=settings,
+        extra_meta={"file_type": extension, "quality_report": quality_report.model_dump(), "organization_id": user.get("organization_id") if user else None, "uploaded_by": user.get("user_id") if user else None},
+    )
+
+    return UploadResponse(
+        dataset_id=meta["dataset_id"],
+        original_filename=file.filename,
+        file_type=extension,
+        uploaded_at=datetime.fromisoformat(meta["uploaded_at"]),
+        quality_report=quality_report,
+        preview=_preview_rows(clean_df),
+        processed_file_path=str(settings.PROCESSED_DIR / f"{meta['dataset_id']}.csv"),
+    )
+
+
+@router.get(
+    "/datasets",
+    summary="List all processed datasets",
+)
+def list_datasets(settings: Settings = Depends(get_settings), user=Depends(get_optional_user)) -> List[dict]:
+    return [item for item in dataset_store.list_datasets(settings) if dataset_store.belongs_to_organization(item, user.get("organization_id") if user else None)]
+
+
+@router.get(
+    "/datasets/{dataset_id}",
+    response_model=DatasetSummaryResponse,
+    summary="Get a summary + preview of a processed dataset",
+)
+def get_dataset(dataset_id: str, settings: Settings = Depends(get_settings), user=Depends(get_optional_user)) -> DatasetSummaryResponse:
+    meta = dataset_store.load_dataset_meta(dataset_id, settings)
+    if user and not dataset_store.belongs_to_organization(meta, user.get("organization_id")):
+        raise HTTPException(status_code=404, detail="Resource not found.")
+    df = dataset_store.load_dataset_df(dataset_id, settings)
+    return DatasetSummaryResponse(
+        dataset_id=dataset_id,
+        original_filename=meta["original_filename"],
+        uploaded_at=datetime.fromisoformat(meta["uploaded_at"]),
+        row_count=len(df),
+        columns=list(df.columns),
+        preview=_preview_rows(df),
+    )
+===== app/models/schemas.py =====
+"""
+Pydantic schemas: the data contracts for every API request/response.
+
+Keeping these separate from ORM/DB models (which will be introduced when
+PostgreSQL is wired up in a later stage) keeps the API contract stable even
+if internal storage changes.
+"""
+from datetime import datetime
+from enum import Enum
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+
+# ---------------------------------------------------------------------------
+# Health check
+# ---------------------------------------------------------------------------
+class HealthResponse(BaseModel):
+    status: str = Field(..., examples=["ok"])
+    app_name: str
+    version: str
+    environment: str
+    timestamp: datetime
+
+
+# ---------------------------------------------------------------------------
+# Transaction domain model
+# ---------------------------------------------------------------------------
+class TransactionType(str, Enum):
+    DEBIT = "debit"
+    CREDIT = "credit"
+    UNKNOWN = "unknown"
+
+
+class Transaction(BaseModel):
+    """Canonical, cleaned representation of one financial transaction row."""
+
+    row_id: int
+    transaction_date: Optional[datetime] = None
+    description: str = ""
+    amount: float
+    transaction_type: TransactionType = TransactionType.UNKNOWN
+    category: Optional[str] = None
+    account: Optional[str] = None
+    balance: Optional[float] = None
+    reference_number: Optional[str] = None
+    currency: str = "INR"
+
+    # Derived / preprocessing-added fields, useful for downstream analytics
+    year: Optional[int] = None
+    month: Optional[int] = None
+    day_of_week: Optional[str] = None
+    is_weekend: Optional[bool] = None
+
+
+# ---------------------------------------------------------------------------
+# Data quality reporting
+# ---------------------------------------------------------------------------
+class ColumnMapping(BaseModel):
+    """Which source column was mapped to which canonical field, if any."""
+
+    canonical_field: str
+    source_column: Optional[str] = None
+    matched: bool = False
+
+
+class DataQualityIssue(BaseModel):
+    issue_type: str
+    description: str
+    affected_rows: int = 0
+
+
+class DataQualityReport(BaseModel):
+    total_rows_received: int
+    total_rows_after_cleaning: int
+    duplicate_rows_removed: int
+    rows_with_missing_amount: int
+    rows_with_missing_date: int
+    rows_with_unparseable_date: int
+    column_mappings: List[ColumnMapping]
+    issues: List[DataQualityIssue]
+
+
+# ---------------------------------------------------------------------------
+# Upload endpoint response
+# ---------------------------------------------------------------------------
+class UploadResponse(BaseModel):
+    dataset_id: str
+    original_filename: str
+    file_type: str
+    uploaded_at: datetime
+    quality_report: DataQualityReport
+    preview: List[Dict[str, Any]] = Field(
+        default_factory=list,
+        description="First few cleaned rows, for quick client-side sanity checking.",
+    )
+    processed_file_path: str
+
+
+class DatasetSummaryResponse(BaseModel):
+    dataset_id: str
+    original_filename: str
+    uploaded_at: datetime
+    row_count: int
+    columns: List[str]
+    preview: List[Dict[str, Any]]
+
+
+# ---------------------------------------------------------------------------
+# Transaction classification
+# ---------------------------------------------------------------------------
+class ClassifiedTransaction(BaseModel):
+    row_id: int
+    transaction_date: Optional[str] = None
+    description: str
+    amount: float
+    transaction_type: str
+    predicted_category: str
+    classification_confidence: Optional[float] = None
+
+
+class ClassificationResponse(BaseModel):
+    dataset_id: str
+    total_transactions: int
+    category_breakdown: Dict[str, Dict[str, float]]
+    transactions: List[ClassifiedTransaction]
+
+
+# ---------------------------------------------------------------------------
+# Anomaly detection
+# ---------------------------------------------------------------------------
+class AnomalyTransaction(BaseModel):
+    row_id: int
+    transaction_date: Optional[str] = None
+    description: str
+    amount: float
+    predicted_category: Optional[str] = None
+    is_anomaly: bool
+    anomaly_score: float
+    anomaly_reasons: List[str] = Field(default_factory=list)
+
+
+class AnomalyDetectionResponse(BaseModel):
+    dataset_id: str
+    total_transactions: int
+    total_anomalies: int
+    anomaly_rate: float
+    method: str
+    transactions: List[AnomalyTransaction]
+
+
+# ---------------------------------------------------------------------------
+# Financial analytics
+# ---------------------------------------------------------------------------
+class MonthlyTrendPoint(BaseModel):
+    month: str
+    inflow: float
+    outflow: float
+    net: float
+    transaction_count: int
+
+
+class TransactionSummary(BaseModel):
+    row_id: Optional[int] = None
+    description: str
+    amount: float
+    transaction_date: Optional[str] = None
+    category: Optional[str] = None
+
+
+class AnalyticsResponse(BaseModel):
+    dataset_id: str
+    total_transactions: int
+    total_inflow: float
+    total_outflow: float
+    net_cash_flow: float
+    average_transaction_value: float
+    largest_inflow: Optional[TransactionSummary] = None
+    largest_outflow: Optional[TransactionSummary] = None
+    income_expense_breakdown: Dict[str, Dict[str, float]]
+    monthly_trend: List[MonthlyTrendPoint]
+    operating_expense_total: float
+
+
+# ---------------------------------------------------------------------------
+# Risk assessment
+# ---------------------------------------------------------------------------
+class RiskFactor(BaseModel):
+    factor: str
+    points: float
+    detail: str
+
+
+class RiskAssessmentResponse(BaseModel):
+    dataset_id: str
+    risk_score: float
+    risk_level: str
+    contributing_factors: List[RiskFactor]
+    explanation: str
+
+
+# ---------------------------------------------------------------------------
+# CA recommendations
+# ---------------------------------------------------------------------------
+class Recommendation(BaseModel):
+    priority: str
+    issue: str
+    recommendation: str
+    reason: str
+
+
+class RecommendationsResponse(BaseModel):
+    dataset_id: str
+    total_recommendations: int
+    recommendations: List[Recommendation]
+
+
+# ---------------------------------------------------------------------------
+# End-to-end pipeline
+# ---------------------------------------------------------------------------
+class FullAnalysisResponse(BaseModel):
+    dataset_id: str
+    original_filename: str
+    total_transactions: int
+    classification: ClassificationResponse
+    anomaly_detection: AnomalyDetectionResponse
+    analytics: AnalyticsResponse
+    risk_assessment: RiskAssessmentResponse
+    recommendations: RecommendationsResponse
+===== app/models/xai_schemas.py =====
+"""Pydantic contracts for Phase 4 explainability responses."""
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+
+class XAIRequest(BaseModel):
+    transaction_id: int = Field(..., description="Canonical row_id of the transaction to explain")
+
+
+class ClassificationFactor(BaseModel):
+    feature: str
+    feature_value: Any = None
+    shap_value: Optional[float] = None
+    contribution: Optional[float] = None
+    direction: str
+    evidence_type: str = "model"
+
+
+class ClassificationExplanation(BaseModel):
+    dataset_id: str
+    transaction_id: int
+    prediction: str
+    confidence: Optional[float] = None
+    top_positive_factors: List[ClassificationFactor] = Field(default_factory=list)
+    top_negative_factors: List[ClassificationFactor] = Field(default_factory=list)
+    explanation: str
+    limitation: Optional[str] = None
+
+
+class AnomalyFactor(BaseModel):
+    feature: str
+    value: Any = None
+    reason: str
+    contribution: Optional[float] = None
+    evidence_type: str = "statistical_rule"
+
+
+class AnomalyExplanation(BaseModel):
+    dataset_id: str
+    transaction_id: int
+    is_anomaly: bool
+    severity: str
+    anomaly_score: float
+    factors: List[AnomalyFactor] = Field(default_factory=list)
+    human_explanation: str
+    limitation: Optional[str] = None
+
+
+class RiskExplanationFactor(BaseModel):
+    factor: str
+    value: Any = None
+    points: float
+    direction: str
+    explanation: str
+    evidence_type: str = "rule_based"
+
+
+class RiskExplanation(BaseModel):
+    dataset_id: str
+    risk_score: float
+    risk_level: str
+    factors: List[RiskExplanationFactor] = Field(default_factory=list)
+    summary: str
+    limitation: Optional[str] = None
+
+
+class XAIErrorResponse(BaseModel):
+    error: str
+    message: str
+    details: Dict[str, Any] = Field(default_factory=dict)
+
+
+class ClassificationExplainRequest(XAIRequest):
+    pass
+
+
+class AnomalyExplainRequest(XAIRequest):
+    pass
+===== app/models/rag_schemas.py =====
+"""
+Pydantic schemas for the RAG-based Finance Co-Pilot module.
+
+Kept in a separate module from the core transaction schemas
+(`app.models.schemas`) since this is a distinct subsystem (document
+knowledge base + retrieval + optional LLM generation) with its own
+request/response contracts.
+"""
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+
+# ---------------------------------------------------------------------------
+# Documents
+# ---------------------------------------------------------------------------
+class DocumentMetadata(BaseModel):
+    document_id: str
+    filename: str
+    file_type: str
+    file_size_bytes: int
+    checksum_sha256: str
+    page_count: Optional[int] = None
+    chunk_count: int = 0
+    uploaded_at: datetime
+
+
+class DocumentUploadResponse(BaseModel):
+    document_id: str
+    filename: str
+    status: str  # "indexed" | "duplicate_skipped"
+    chunks_indexed: int
+    message: str
+
+
+# ---------------------------------------------------------------------------
+# Retrieval
+# ---------------------------------------------------------------------------
+class RetrievedChunk(BaseModel):
+    chunk_id: str
+    document_id: str
+    document_name: str
+    chunk_index: int
+    page_number: Optional[int] = None
+    similarity_score: float
+    text: str
+
+
+# ---------------------------------------------------------------------------
+# Query
+# ---------------------------------------------------------------------------
+class RAGQueryRequest(BaseModel):
+    question: str = Field(..., min_length=3, description="Natural-language audit/finance question.")
+    top_k: int = Field(default=5, ge=1, le=20)
+    financial_context: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Optional structured metrics (e.g. from the /analysis pipeline) "
+                    "to ground the answer in the user's actual financial data.",
+    )
+
+
+class RAGQueryResponse(BaseModel):
+    question: str
+    answer: Optional[str] = None
+    sources: List[str] = Field(default_factory=list)
+    retrieved_chunks: List[RetrievedChunk] = Field(default_factory=list)
+    provider: str
+    model: Optional[str] = None
+    grounded: bool
+    generation_status: str
+    # "GENERATED" | "UNAVAILABLE_NO_LLM_CONFIGURED" | "NO_RELEVANT_DOCUMENTS" | "GENERATION_FAILED"
+    confidence_note: str
+
+
+# ---------------------------------------------------------------------------
+# Status
+# ---------------------------------------------------------------------------
+class RAGStatusResponse(BaseModel):
+    index_available: bool
+    total_documents: int
+    total_chunks: int
+    embedding_model: str
+    embedding_backend: str  # "sentence-transformers" | "tfidf-fallback"
+    embedding_dimension: Optional[int] = None
+    llm_provider: str
+    llm_model: Optional[str] = None
+    llm_configured: bool
+    indexed_documents: List[DocumentMetadata]
+
+
+class IndexRebuildResponse(BaseModel):
+    status: str
+    total_documents: int
+    total_chunks: int
+    embedding_backend: str
+    message: str
+===== app/models/invoice_schemas.py =====
+"""Typed contracts for Phase 3 invoice intelligence."""
+from datetime import date, datetime
+from enum import Enum
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+
+class InvoiceStatus(str, Enum):
+    UPLOADED = "UPLOADED"
+    OCR_COMPLETE = "OCR_COMPLETE"
+    EXTRACTED = "EXTRACTED"
+    VALIDATED = "VALIDATED"
+
+
+class ValidationSeverity(str, Enum):
+    PASS = "PASS"
+    WARNING = "WARNING"
+    ERROR = "ERROR"
+
+
+class OCRToken(BaseModel):
+    text: str
+    confidence: float = Field(ge=0, le=1)
+    bounding_box: Optional[List[List[float]]] = None
+    page_number: int = 1
+
+
+class OCRResult(BaseModel):
+    text: str = ""
+    tokens: List[OCRToken] = Field(default_factory=list)
+    page_number: int = 1
+    image_width: Optional[int] = None
+    image_height: Optional[int] = None
+    engine: str = "paddleocr"
+
+
+class InvoiceLineItem(BaseModel):
+    description: str = ""
+    quantity: Optional[float] = None
+    unit_price: Optional[float] = None
+    amount: Optional[float] = None
+
+
+class ExtractedField(BaseModel):
+    value: Any = None
+    confidence: float = Field(default=0.0, ge=0, le=1)
+    verification_status: str = "UNVERIFIED"
+
+
+class InvoiceData(BaseModel):
+    invoice_id: str
+    vendor: Optional[str] = None
+    invoice_number: Optional[str] = None
+    invoice_date: Optional[date] = None
+    gstin: Optional[str] = None
+    subtotal: Optional[float] = None
+    cgst: Optional[float] = None
+    sgst: Optional[float] = None
+    igst: Optional[float] = None
+    total_tax: Optional[float] = None
+    total_amount: Optional[float] = None
+    currency: str = "INR"
+    payment_mode: Optional[str] = None
+    line_items: List[InvoiceLineItem] = Field(default_factory=list)
+    raw_text: str = ""
+    field_confidence: Dict[str, ExtractedField] = Field(default_factory=dict)
+    source_document_id: Optional[str] = None
+
+
+class ValidationIssue(BaseModel):
+    field: Optional[str] = None
+    severity: ValidationSeverity
+    message: str
+
+
+class InvoiceValidationResult(BaseModel):
+    invoice_id: str
+    status: ValidationSeverity
+    issues: List[ValidationIssue] = Field(default_factory=list)
+    checks: Dict[str, Any] = Field(default_factory=dict)
+
+
+class InvoiceTransaction(BaseModel):
+    row_id: int
+    transaction_date: Optional[datetime] = None
+    description: str
+    amount: float
+    transaction_type: str = "debit"
+    category: Optional[str] = None
+    account: Optional[str] = None
+    balance: Optional[float] = None
+    reference_number: Optional[str] = None
+    currency: str = "INR"
+    source: str = "invoice_ocr"
+    invoice_id: str
+
+
+class ReconciliationSignal(BaseModel):
+    name: str
+    score: float = Field(ge=0, le=1)
+    weight: float = Field(ge=0, le=1)
+    detail: str
+
+
+class ReconciliationResult(BaseModel):
+    invoice_id: str
+    status: str
+    match_score: float = Field(ge=0, le=1)
+    matched_transaction: Optional[Dict[str, Any]] = None
+    signals: List[ReconciliationSignal] = Field(default_factory=list)
+    mismatch_reasons: List[str] = Field(default_factory=list)
+
+
+class DuplicateDetectionResult(BaseModel):
+    invoice_id: str
+    status: str
+    duplicate_score: float = Field(ge=0, le=1)
+    matched_invoice_id: Optional[str] = None
+    signals: List[ReconciliationSignal] = Field(default_factory=list)
+    explanation: str
+
+
+class InvoiceUploadResponse(BaseModel):
+    invoice_id: str
+    filename: str
+    status: InvoiceStatus
+    message: str
+
+
+class InvoiceDetailResponse(BaseModel):
+    invoice_id: str
+    filename: str
+    status: InvoiceStatus
+    ocr: Optional[OCRResult] = None
+    extracted: Optional[InvoiceData] = None
+    validation: Optional[InvoiceValidationResult] = None
+
+
+class InvoiceTransactionResponse(BaseModel):
+    invoice_id: str
+    transaction: InvoiceTransaction
+
+
+class InvoiceReconciliationRequest(BaseModel):
+    transactions: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class InvoiceDuplicateRequest(BaseModel):
+    candidates: List[InvoiceData] = Field(default_factory=list)
+===== app/models/audit_schemas.py =====
+"""Typed contracts for the Phase 5 audit-assistance workflow."""
+from datetime import datetime
+from enum import Enum
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+
+class FindingType(str, Enum):
+    MISSING_DOCUMENT = "MISSING_DOCUMENT"
+    RECONCILIATION_MISMATCH = "RECONCILIATION_MISMATCH"
+    POSSIBLE_DUPLICATE = "POSSIBLE_DUPLICATE"
+    ANOMALY = "ANOMALY"
+    POLICY_CONCERN = "POLICY_CONCERN"
+    HIGH_RISK = "HIGH_RISK"
+    VALIDATION_ERROR = "VALIDATION_ERROR"
+
+
+class AuditPriority(str, Enum):
+    CRITICAL = "CRITICAL"
+    HIGH = "HIGH"
+    MEDIUM = "MEDIUM"
+    LOW = "LOW"
+
+
+class ReviewStatus(str, Enum):
+    OPEN = "OPEN"
+    UNDER_REVIEW = "UNDER_REVIEW"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    REQUESTED_MORE_EVIDENCE = "REQUESTED_MORE_EVIDENCE"
+    OVERRIDDEN = "OVERRIDDEN"
+
+
+class AuditEvidence(BaseModel):
+    evidence_type: str
+    source_id: Optional[str] = None
+    details: Dict[str, Any] = Field(default_factory=dict)
+
+
+class AuditReview(BaseModel):
+    status: ReviewStatus = ReviewStatus.OPEN
+    reviewer_id: Optional[str] = None
+    comment: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
+    override_reason: Optional[str] = None
+
+
+class AuditFinding(BaseModel):
+    finding_id: str
+    dataset_id: str
+    transaction_id: Optional[int] = None
+    invoice_id: Optional[str] = None
+    finding_type: FindingType
+    priority: AuditPriority
+    severity: str
+    status: ReviewStatus = ReviewStatus.OPEN
+    title: str
+    description: str
+    evidence: List[AuditEvidence] = Field(default_factory=list)
+    explanation: str
+    recommended_action: str
+    created_at: datetime
+    review: AuditReview = Field(default_factory=AuditReview)
+    priority_reasons: List[str] = Field(default_factory=list)
+
+
+class PolicyReview(BaseModel):
+    transaction_id: int
+    question: str
+    status: str
+    answer: Optional[str] = None
+    retrieved_sources: List[Dict[str, Any]] = Field(default_factory=list)
+    explanation: str
+
+
+class AuditSummary(BaseModel):
+    dataset_id: str
+    total_transactions_reviewed: int
+    total_findings: int
+    findings_by_type: Dict[str, int] = Field(default_factory=dict)
+    findings_by_priority: Dict[str, int] = Field(default_factory=dict)
+    findings_by_severity: Dict[str, int] = Field(default_factory=dict)
+    open_findings: int
+    findings_requiring_review: int
+    reconciliation_issues: int
+    possible_duplicates: int
+    missing_documents: int
+    anomalies: int
+    policy_concerns: int
+    high_risk_items: int
+    policy_reviews: List[PolicyReview] = Field(default_factory=list)
+
+
+class AuditRunRequest(BaseModel):
+    expect_supporting_documents: bool = False
+    run_policy_review: bool = True
+
+
+class AuditRunResponse(BaseModel):
+    dataset_id: str
+    findings: List[AuditFinding] = Field(default_factory=list)
+    summary: AuditSummary
+
+
+class AuditReviewUpdate(BaseModel):
+    status: ReviewStatus
+    reviewer_id: Optional[str] = None
+    comment: Optional[str] = None
+    override_reason: Optional[str] = None
+===== app/models/report_schemas.py =====
+"""Report-ready schemas for financial and audit exports."""
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+
+class EvidenceReference(BaseModel):
+    evidence_type: str
+    source_id: Optional[str] = None
+    chunk_id: Optional[str] = None
+    similarity: Optional[float] = None
+    details: Dict[str, Any] = Field(default_factory=dict)
+
+
+class FinancialSummary(BaseModel):
+    reporting_period_start: Optional[str] = None
+    reporting_period_end: Optional[str] = None
+    total_transactions: int
+    total_income: float
+    total_expenses: float
+    net_cash_flow: float
+    average_transaction_value: float
+    major_indicators: Dict[str, Any] = Field(default_factory=dict)
+
+
+class TransactionOverview(BaseModel):
+    transaction_count: int
+    category_totals: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    income_transaction_count: int
+    expense_transaction_count: int
+    largest_transactions: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class AnomalySummary(BaseModel):
+    anomaly_count: int
+    anomaly_rate: float
+    severity_counts: Dict[str, int] = Field(default_factory=dict)
+    important_transactions: List[Dict[str, Any]] = Field(default_factory=list)
+    explanations: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class RiskSummary(BaseModel):
+    risk_score: float
+    risk_level: str
+    factors: List[Dict[str, Any]] = Field(default_factory=list)
+    explanation: Optional[str] = None
+    xai_explanation: Optional[Dict[str, Any]] = None
+
+
+class FinancialReport(BaseModel):
+    report_id: str
+    dataset_id: str
+    original_filename: Optional[str] = None
+    generated_at: datetime
+    executive_summary: FinancialSummary
+    transaction_overview: TransactionOverview
+    anomaly_summary: AnomalySummary
+    risk_summary: RiskSummary
+    recommendations: List[Dict[str, Any]] = Field(default_factory=list)
+    evidence_references: List[EvidenceReference] = Field(default_factory=list)
+    disclaimer: str = "The system provides decision support and does not replace professional accounting or audit judgment."
+
+
+class AuditReportOverview(BaseModel):
+    total_transactions_reviewed: int
+    total_findings: int
+    findings_requiring_review: int
+    findings_by_type: Dict[str, int] = Field(default_factory=dict)
+    findings_by_priority: Dict[str, int] = Field(default_factory=dict)
+
+
+class AuditReportFinding(BaseModel):
+    finding_id: str
+    transaction_id: Optional[int] = None
+    invoice_id: Optional[str] = None
+    finding_type: str
+    severity: str
+    priority: str
+    status: str
+    title: str
+    description: str
+    explanation: str
+    recommended_action: str
+    priority_reasons: List[str] = Field(default_factory=list)
+    evidence: List[EvidenceReference] = Field(default_factory=list)
+    review: Dict[str, Any] = Field(default_factory=dict)
+
+
+class AuditReport(BaseModel):
+    report_id: str
+    dataset_id: str
+    generated_at: datetime
+    overview: AuditReportOverview
+    findings: List[AuditReportFinding] = Field(default_factory=list)
+    policy_reviews: List[Dict[str, Any]] = Field(default_factory=list)
+    disclaimer: str = "The system provides decision support and does not replace professional accounting or audit judgment."

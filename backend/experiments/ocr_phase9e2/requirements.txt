@@ -1,0 +1,2 @@
+# Optional dependency for the local CORD v2 Parquet-to-CSV converter only.
+pyarrow==19.0.1

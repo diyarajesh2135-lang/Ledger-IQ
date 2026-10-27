@@ -1,0 +1,45 @@
+# --- Backend foundation (this phase) ----------------------------------
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-multipart==0.0.20
+pandas==2.2.3
+numpy==2.2.1
+openpyxl==3.1.5
+python-dateutil==2.9.0.post0
+
+# --- Phase 1: financial intelligence pipeline -----------------------------
+scikit-learn==1.6.0
+
+# --- RAG Finance Co-Pilot --------------------------------------------------
+faiss-cpu==1.9.0.post1
+pypdf==5.1.0
+python-docx==1.1.2
+sentence-transformers==3.3.1
+# ^ The embedding service tries to load this real neural model and
+# gracefully falls back to a local TF-IDF embedder (still real, still
+# computed from the actual documents) if the model weights can't be
+# downloaded from huggingface.co (e.g. restricted network / offline CI).
+
+# --- Testing -------------------------------------------------------------
+pytest==8.3.4
+httpx==0.28.1
+argon2-cffi==23.1.0
+PyJWT==2.10.1
+
+# --- Phase 3: invoice intelligence -----------------------------------------
+opencv-python-headless
+rapidfuzz
+ImageHash
+shap==0.49.1
+paddleocr==3.7.0
+paddlepaddle==3.3.1
+# PaddleX CPU inference must run with PADDLE_PDX_ENABLE_MKLDNN_BYDEFAULT=False.
+
+# --- Reserved for later stages (not used yet) -----------------------------
+# xgboost==2.1.3
+# shap==0.46.0
+# psycopg2-binary==2.9.10
+# sqlalchemy==2.0.36
+# streamlit==1.41.1

@@ -1,0 +1,18 @@
+{
+  "dataset_name": "ICDAR 2019 SROIE",
+  "source_url": "https://rrc.cvc.uab.es/?ch=13",
+  "retrieval_date": null,
+  "license_or_access": "Challenge portal; review applicable terms before acquisition",
+  "source_files": ["receipt images", "OCR annotations", "key information annotations"],
+  "expected_columns": ["image", "ocr_text", "key_information", "total"],
+  "verified_row_count": null, "verified_column_count": null,
+  "target_labels": {"ocr_text": "receipt text", "key_information": "annotated fields", "total": "receipt total"},
+  "preprocessing_operations": ["Use permitted official split", "document text normalization before CER/WER", "record image dimensions and processing latency"],
+  "excluded_records": {}, "missing_value_statistics": {}, "duplicate_statistics": {},
+  "split_strategy": "Official challenge split when legally available; no random split by default.",
+  "random_seed": null,
+  "evaluation_metrics": ["CER", "WER", "field exact-match", "total extraction accuracy", "latency", "failure rate"],
+  "known_limitations": ["No SROIE data was downloaded in Phase 9A.", "OCR algorithm development is out of scope."],
+  "status": "not_acquired",
+  "notes": ["Official challenge page documents receipt OCR and key information extraction tasks."]
+}

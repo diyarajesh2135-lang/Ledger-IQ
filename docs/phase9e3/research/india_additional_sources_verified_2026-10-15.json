@@ -1,0 +1,142 @@
+{
+  "verification_date": "2026-10-15",
+  "purpose": "Phase 9E.3 source research; software design reference only, not legal, tax, accounting or audit advice.",
+  "sources": [
+    {
+      "source_id": "income-tax-act-2025-fa2026",
+      "title": "Income-tax Act, 2025, as amended by Finance Act, 2026",
+      "issuer": "Central Board of Direct Taxes, Department of Revenue, Ministry of Finance, Government of India",
+      "official_url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf",
+      "source_revision": "Official consolidated text labelled as amended by Finance Act 2026; accessed 2026-10-15",
+      "provisions": [
+        "Section 62(1) requires persons carrying on a specified profession, and businesses or other professions meeting section 62(2) conditions, to keep books and other documents enabling computation of total income.",
+        "Section 62(2) sets separate triggers using income and gross receipts/turnover for prior tax years or newly established activity; individual/HUF conditions are modified; a presumptive-income condition is also present.",
+        "Section 62(4) lists specified professions, including accountancy and information technology, and permits further notified professions.",
+        "Section 62(3) delegates prescribed book types, particulars, manner/place and retention period to rules."
+      ],
+      "effective_period": "Income-tax Act 2025 applies from 2026-04-01; treatment of earlier tax years remains under the saved/repealed 1961 Act framework per transition guidance.",
+      "currentness_note": "The section text was fetched from the CBDT-hosted Act PDF on 2026-10-15. Taxpayer classification, presumptive provisions and the applicable rules must be reviewed; this record does not implement a tax-liability conclusion."
+    },
+    {
+      "source_id": "income-tax-rules-2026",
+      "title": "Income-tax Rules, 2026",
+      "issuer": "Central Board of Direct Taxes, Department of Revenue, Ministry of Finance, Government of India",
+      "official_url": "https://www.incometaxindia.gov.in/documents/d/guest/en-notified-it-rules-2026-20-03-2026-pdf",
+      "source_revision": "Notified Rules PDF dated 2026-03-20; fetched 2026-10-15",
+      "provisions": [
+        "Rule 46(1) describes books for persons under section 62(1)(b) as books/documents enabling the Assessing Officer to compute total income.",
+        "Rule 46(2)-(6) specifies record types for identified professions and includes a conditional small-receipts exemption from that prescribed-book list; it does not itself erase the Act's general books obligation.",
+        "Rule 46(8) states electronic books must remain accessible in India at all times and daily backup must be kept on servers physically located in India.",
+        "Rule 46(9) states the specified books/documents are to be kept for seven tax years from the end of the relevant tax year; rule 46(10) provides an assessment-reopening continuation condition."
+      ],
+      "effective_period": "Rules state commencement on 2026-04-01.",
+      "currentness_note": "The official notified Rules text was directly retrieved. Applicability of individual sub-rules depends on taxpayer/profession facts and transitional year; no individualized tax advice is inferred."
+    },
+    {
+      "source_id": "income-tax-transition-guidance-2026",
+      "title": "Objective and scope of the new Act — Income Tax Department guidance",
+      "issuer": "Income Tax Department, Government of India",
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/objective-and-scope-new-act",
+      "source_revision": "Department help page accessed 2026-10-15; no page-version date stated in extracted content",
+      "provisions": [
+        "The Department states that the Income-tax Act, 2025 applies from 2026-04-01, while the 1961 Act continues to govern tax years beginning before that date and related saved proceedings.",
+        "The Department describes the Tax Year as aligned to the financial year from 2026-04-01."
+      ],
+      "currentness_note": "Official implementation guidance; route earlier tax years to the prior Act rather than applying 2025 Act rules by default."
+    },
+    {
+      "source_id": "companies-act-section-128-cbdt-hosted",
+      "title": "Companies Act, 2013, section 128 — Books of account, etc., to be kept by company",
+      "issuer": "Companies Act statutory text reproduced on the official Income Tax Department website; Government of India",
+      "official_url": "https://www.incometaxindia.gov.in/w/section-128-81",
+      "source_revision": "Page states last reviewed and updated 2026-10-08; accessed 2026-10-15",
+      "provisions": [
+        "Section 128 applies to every company and requires books, relevant papers and financial statements that give a true and fair view, including branches; books are on accrual basis and double-entry system.",
+        "It permits books at another place in India by Board decision with notice to Registrar; electronic mode is subject to prescribed manner.",
+        "Section 128(5) requires books for not less than eight immediately preceding financial years, with relevant vouchers, and permits a longer period if an investigation is ordered."
+      ],
+      "currentness_note": "The text is on a CBDT-hosted section page rather than an MCA consolidation. Verify the operative Companies Act and rules with MCA/Official Gazette before production use; the prototype will not treat OCR evidence as proof of books-retention compliance."
+    },
+    {
+      "source_id": "companies-accounts-rules-2014-rule3-thc-compilation",
+      "title": "Companies (Accounts) Rules, 2014, including Rule 3 and G.S.R. 624(E) amendment text",
+      "issuer": "Ministry of Corporate Affairs text reproduced in a Government-hosted High Court of Tripura rules archive",
+      "official_url": "https://thc.nic.in/Central%20Governmental%20Rules/Companies%20(Accounts)%20Rules,%202014..pdf",
+      "source_revision": "Consolidated archive includes G.S.R. 624(E), 2022-08-05; accessed 2026-10-15; no consolidated-as-of date stated",
+      "provisions": [
+        "Rule 3(1) requires electronic books to remain accessible in India; G.S.R. 624(E) changes the wording to accessible in India at all times.",
+        "Rule 3(5) provides for system storage/retrieval and an India-located server backup; G.S.R. 624(E) changes backup frequency from periodic to daily.",
+        "G.S.R. 624(E) adds a disclosure about the India-based person controlling books where the service provider is outside India."
+      ],
+      "effective_period": "G.S.R. 624(E) published 2022-08-11; its notification says it takes effect on Gazette publication.",
+      "currentness_note": "Official Government-hosted text verified through the cited 2022 amendment, but later amendments were not exhaustively reconciled. Manual review required; no Rule 3 rule is auto-enforced by the prototype."
+    },
+    {
+      "source_id": "companies-indas-rules-2015-rule4-thc-compilation",
+      "title": "Companies (Indian Accounting Standards) Rules, 2015",
+      "issuer": "Ministry of Corporate Affairs text reproduced in a Government-hosted High Court of Tripura rules archive",
+      "official_url": "https://thc.nic.in/Central%20Governmental%20Rules/Companies%20(Indian%20Accounting%20Standards)%20Rules,2015.pdf",
+      "source_revision": "2015 Rules text and Rule 4 accessed 2026-10-15; consolidation currentness not stated",
+      "provisions": [
+        "Rule 4 sets applicability based on company classes, listing status, net-worth bands and relationships to covered entities; it contains SME-platform and financial-sector exclusions and continued-application conditions.",
+        "Applicability cannot be inferred from OCR of one invoice; the rule relies on audited net worth, securities status, group relationships and sector classification."
+      ],
+      "currentness_note": "Rule 4 requires review against all subsequent MCA notifications and amendments. The prototype does not calculate Ind AS applicability."
+    },
+    {
+      "source_id": "companies-indas-amendment-2026-gsr725",
+      "title": "Companies (Indian Accounting Standards) Amendment Rules, 2026, G.S.R. 725(E)",
+      "issuer": "Ministry of Corporate Affairs, Government of India",
+      "official_url": "https://egazette.gov.in/WriteReadData/2026/275402.pdf",
+      "source_revision": "G.S.R. 725(E), notified 2026-08-12; accessed 2026-10-15",
+      "provisions": [
+        "Amends Ind AS text in the Annexure to the 2015 Rules; sampled amendments carry stated application dates including annual reporting periods beginning on/after 2026-04-01.",
+        "The fetched notification amends the standards text and does not itself provide a consolidated Rule 4 applicability test."
+      ],
+      "effective_period": "Notification states it comes into force on publication in the Official Gazette.",
+      "currentness_note": "This is a specific amendment, not a consolidated set of the 2015 Rules. The full set of later amendments and standard-specific effective dates must be checked before financial-reporting logic is used."
+    },
+    {
+      "source_id": "companies-accounting-standards-rules-2021-icai-link",
+      "title": "Companies (Accounting Standards) Rules, 2021 — MCA notification referenced by ICAI",
+      "issuer": "Ministry of Corporate Affairs, Government of India; link presented by ICAI",
+      "official_url": "https://mca.gov.in/bin/dms/getdocument?mds=RKk43Bmg99ksfV0bUGr6XA%253D%253D&type=open",
+      "source_revision": "MCA PDF fetched 2026-10-15; document partially extracted by text retrieval",
+      "provisions": [
+        "ICAI's official Accounting Standards page says the MCA Companies (Accounting Standards) Rules, 2021 apply to company accounting periods commencing on or after 2021-04-01.",
+        "The Rules are distinct from Ind AS Rules; entity classification and current amendments must be checked before selecting a standards set."
+      ],
+      "currentness_note": "The MCA-hosted document was not fully extracted in this session and later amendments were not reconciled. Current standards applicability remains review-required."
+    },
+    {
+      "source_id": "icai-as-catalogue-2026",
+      "title": "ICAI Accounting Standards — official catalogue and company/non-company distinction",
+      "issuer": "The Institute of Chartered Accountants of India (ICAI)",
+      "official_url": "https://www.icai.org/post/accounting-standards-as",
+      "source_revision": "Page states last update 2026-03-24; accessed 2026-10-15",
+      "provisions": [
+        "ICAI lists its Accounting Standards compendium as on 2025-04-01 and links company Accounting Standards Rules, 2021 notified by the Central Government.",
+        "ICAI's page distinguishes company standards notified by MCA from ICAI's non-company accounting standards materials."
+      ],
+      "currentness_note": "Catalogue evidence, not an entity-specific legal applicability determination. The linked standards and amendment/effective-date status require review."
+    },
+    {
+      "source_id": "icai-auditing-standards-catalogue-2026",
+      "title": "ICAI Engagement and Quality Control Standards — Complete Text",
+      "issuer": "The Institute of Chartered Accountants of India (ICAI), Auditing and Assurance Standards Board",
+      "official_url": "https://www.icai.org/post/auditing-review-and-other-standards-formerly-known-as-aas-complete-text",
+      "source_revision": "Page states last updated 2026-05-13; accessed 2026-10-15",
+      "provisions": [
+        "The index lists Standards on Auditing, review, assurance, related-services standards and quality-management standards, including SA 200, SA 230, SA 315, SA 500, SA 700 and SQM 1/SQM 2.",
+        "The catalogue links standards and includes a 2026-03-31 deferment announcement for SQM 1 and SQM 2; engagement-specific applicability dates must be checked in each official notice/standard."
+      ],
+      "currentness_note": "The catalogue was opened in a browser and lists current resources, but does not itself resolve statutory applicability for an entity or audit engagement. No auditing rule is auto-enforced."
+    }
+  ],
+  "not_verified_or_not_implemented": [
+    "No comprehensive consolidated post-2026 MCA Companies (Accounts) Rules text was verified; electronic-book rules remain manual-review only.",
+    "No current complete list of all Ind AS amendments, transitional requirements and Rule 4 applicability changes was reconciled.",
+    "Income-tax Act 2025 section 62 is implemented only as a facts-based applicability prototype with conservative review outputs; it is not a tax opinion or completeness test.",
+    "ICAI auditing standards are catalogued as reference sources only; engagement-level standards applicability and professional judgment are out of scope."
+  ]
+}

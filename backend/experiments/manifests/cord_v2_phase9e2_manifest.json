@@ -1,0 +1,127 @@
+{
+  "schema_version": "phase9e2-cord-v2-import-v2",
+  "dataset_id": "naver-clova-ix/cord-v2",
+  "dataset_revision": "7f0115a4b758a71d6473b8d085751692da2fef98",
+  "license": "CC BY 4.0",
+  "split_policy": {
+    "validation": "development",
+    "test": "final",
+    "training_shards_downloaded": false
+  },
+  "document_count": 200,
+  "split_counts": {
+    "development": 100,
+    "final": 100
+  },
+  "source_shard_sha256": {
+    "validation": "0d0f6dac11fdcc549de2746aa9f53136a3bc22a2a1aff2b0b847f7622ad60c15",
+    "test": "51c65f1788faff392abe2a0b55b023eb23e9be551c509138eaa3a832514224e7"
+  },
+  "split_details": {
+    "development": {
+      "document_count": 100,
+      "reference_text_complete_documents": 100,
+      "reference_word_annotations": 2186,
+      "field_annotations": {
+        "invoice_number": {
+          "not_annotated_by_source": 100,
+          "usable_labeled": 0
+        },
+        "date": {
+          "not_annotated_by_source": 100,
+          "usable_labeled": 0
+        },
+        "subtotal": {
+          "missing": 33,
+          "labeled": 46,
+          "labeled_idr_thousands_normalized": 15,
+          "labeled_idr_currency_and_group_normalized": 3,
+          "labeled_idr_currency_prefix_normalized": 2,
+          "omitted_not_plain_decimal": 1,
+          "usable_labeled": 66
+        },
+        "tax": {
+          "missing": 53,
+          "labeled": 38,
+          "labeled_idr_thousands_normalized": 4,
+          "labeled_idr_currency_and_group_normalized": 2,
+          "labeled_idr_currency_prefix_normalized": 2,
+          "omitted_not_plain_decimal": 1,
+          "usable_labeled": 46
+        },
+        "total": {
+          "labeled": 65,
+          "labeled_idr_thousands_normalized": 27,
+          "labeled_idr_currency_and_group_normalized": 4,
+          "labeled_idr_currency_prefix_normalized": 2,
+          "missing": 2,
+          "usable_labeled": 98
+        }
+      },
+      "image_dimensions_px": {
+        "width_min": 418,
+        "width_max": 2376,
+        "height_min": 648,
+        "height_max": 4224
+      }
+    },
+    "final": {
+      "document_count": 100,
+      "reference_text_complete_documents": 100,
+      "reference_word_annotations": 2356,
+      "field_annotations": {
+        "invoice_number": {
+          "not_annotated_by_source": 100,
+          "usable_labeled": 0
+        },
+        "date": {
+          "not_annotated_by_source": 100,
+          "usable_labeled": 0
+        },
+        "subtotal": {
+          "labeled_idr_thousands_normalized": 11,
+          "missing": 35,
+          "labeled": 50,
+          "omitted_non_string_label": 1,
+          "labeled_idr_currency_and_group_normalized": 2,
+          "labeled_idr_currency_prefix_normalized": 1,
+          "usable_labeled": 64
+        },
+        "tax": {
+          "labeled_idr_thousands_normalized": 6,
+          "missing": 57,
+          "labeled": 32,
+          "labeled_idr_currency_prefix_normalized": 1,
+          "omitted_not_plain_decimal": 2,
+          "labeled_idr_currency_and_group_normalized": 1,
+          "omitted_non_string_label": 1,
+          "usable_labeled": 40
+        },
+        "total": {
+          "labeled_idr_thousands_normalized": 23,
+          "labeled": 65,
+          "missing": 5,
+          "labeled_idr_currency_prefix_normalized": 2,
+          "labeled_idr_currency_and_group_normalized": 4,
+          "labeled_idr_decimal_comma_normalized": 1,
+          "usable_labeled": 95
+        }
+      },
+      "image_dimensions_px": {
+        "width_min": 228,
+        "width_max": 3024,
+        "height_min": 336,
+        "height_max": 4096
+      }
+    }
+  },
+  "conversion": {
+    "images": "PNG bytes copied unchanged from Parquet image.bytes",
+    "reference_text": "valid_line text tokens grouped by row_id and ordered by geometry top-to-bottom, left-to-right; tokens joined with spaces and rows with newlines",
+    "money_policy": "Existing Phase 9E.1 plain-decimal formats plus source-specific Indonesian Rupiah normalization: Rp prefix removal, 3-digit period thousands groups, and unambiguous 1-2 digit comma decimals; ambiguous/non-numeric values remain unavailable",
+    "invoice_number_and_date": "unavailable; not labeled by CORD v2",
+    "network_access_used": false,
+    "raw_documents_uploaded": false,
+    "local_ids_or_paths_serialized_in_summary": false
+  }
+}

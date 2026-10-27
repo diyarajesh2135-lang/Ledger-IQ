@@ -1,0 +1,23 @@
+# Dependencies and environments
+node_modules/
+backend/.venv/
+.venv/
+venv/
+dist/
+
+# Secrets — never commit; use the .env.example files
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Runtime data: database, user store, uploads, reports, logs
+backend/data/
+backend/logs/
+
+# Python and tool caches
+__pycache__/
+*.pyc
+.pytest_cache/
