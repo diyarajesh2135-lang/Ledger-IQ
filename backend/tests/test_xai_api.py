@@ -1,13 +1,11 @@
 import io
-from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from app.main import app
-from helpers import auth_headers
+from helpers import SAMPLE as SAMPLE_FILE, auth_headers
 
 client = TestClient(app, headers=auth_headers())
-SAMPLE_FILE = Path(__file__).resolve().parent.parent / "data" / "sample" / "sample_transactions.csv"
 
 
 def _upload_sample() -> str:

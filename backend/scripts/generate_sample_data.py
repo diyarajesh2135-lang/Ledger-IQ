@@ -1,6 +1,9 @@
 """
 Generates a small, realistic sample bank-statement-style CSV for local
-testing of the ingestion/preprocessing pipeline.
+testing of the ingestion/preprocessing pipeline. The data is synthetic and
+seeded, so the output is identical on every run; it is committed as the test
+fixture tests/fixtures/sample_transactions.csv (tests/test_fixtures.py checks
+that the two stay identical).
 
 Run:
     python scripts/generate_sample_data.py
@@ -13,7 +16,7 @@ import pandas as pd
 
 random.seed(42)
 
-OUTPUT_PATH = Path(__file__).resolve().parent.parent / "data" / "sample" / "sample_transactions.csv"
+OUTPUT_PATH = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "sample_transactions.csv"
 
 VENDORS_DEBIT = [
     ("AWS Cloud Services", "Cloud Hosting"),
@@ -106,7 +109,7 @@ def generate(n_rows: int = 250) -> pd.DataFrame:
 def main() -> None:
     df = generate()
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(OUTPUT_PATH, index=False)
+    df.to_csv(OUTPUT_PATH, index=False, lineterminator="\n")  # same bytes on every OS
     print(f"Wrote {len(df)} rows to {OUTPUT_PATH}")
 
 

@@ -30,7 +30,9 @@ from app.services.llm_provider import JSONCompletion, LLMGenerationResult, LLMPr
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 BANK_CSV = FIXTURES / "bank_statement.csv"
-SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample" / "sample_transactions.csv"
+# Synthetic statement produced by scripts/generate_sample_data.py (seeded); committed with the
+# tests so a fresh clone runs. backend/data/ is runtime data and is not under version control.
+SAMPLE = FIXTURES / "sample_transactions.csv"
 POLICY = (b"Purchase Approval Policy.\nPurchases above Rs 1,00,000 require approval from the CFO before payment.\n"
           b"Purchases from Rs 25,000 to Rs 1,00,000 require two quotations.\nSubmit claims within 30 days.")
 
