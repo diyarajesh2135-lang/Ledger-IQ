@@ -199,6 +199,7 @@ Health: `GET /api/v1/health`. Readiness (database and storage): `GET /api/v1/rea
 | `LLM_PRICE_INPUT_PER_1M`, `LLM_PRICE_OUTPUT_PER_1M` | empty | Optional; enables the cost column in diagnostics. |
 | `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_MAX_POLICY_CHECKS` | 30, 2, 10 | Safety limits |
 | `RAG_EMBEDDING_BACKEND` | auto | `auto`, `sentence-transformers` or `hashing` (offline) |
+| `OCR_PREPROCESSING` | baseline | Invoice image preprocessing before OCR. `baseline` (resize, denoise, CLAHE, Otsu, deskew) or `adaptive`: the Phase 9D quality-triggered pipeline, lower CER on CORD v2 but about 70% slower. Shown by `GET /invoices/ocr-status` and stored on each invoice. |
 | `AUDIT_WORKERS`, `MAX_UPLOAD_SIZE_MB`, `MAX_ROWS_PER_UPLOAD` | 2, 25, 200000 | |
 
 Optional heavy dependencies:
@@ -278,6 +279,6 @@ Synthetic demo invoices are in `sample_files/demo_invoices/` (see its README). T
 - **FCAS (R-TXN-05):**
   - Evaluated only on a synthetic benchmark with injected anomalies; thresholds are provisional.
   - Repeated payments (bursts) are not detected by any detector; the velocity baseline was designed for hourly data.
-- GST checks cover arithmetic, GSTIN format/check digit and tax-structure consistency. Reverse charge, credit notes and blocked credit are not implemented.
+- GST reconciliation handles reverse charge (kept out of suggested ITC), credit/debit notes (from GSTR-2B `cdnr` or a document-type column or negative amounts; credit notes reduce ITC), and a **keyword flag** for Section 17(5) blocked credit. The 17(5) flag reads only the register's description/ledger text and is not a legal determination. Other rules (time limits under s.16(4), payment within 180 days, place of supply) are not checked.
 - The Tally XML export has not been verified by importing it into Tally.
 - Prompt-injection safeguards reduce but cannot remove the risk; untrusted text is labelled and delimiters are defused.

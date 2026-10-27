@@ -169,9 +169,13 @@ export function GstDetail() {
               <thead><tr><th />{HEADS.map(([k, l]) => <th key={k} className="r">{l}</th>)}</tr></thead>
               <tbody>
                 {([["As per purchase register", "books", ""], ["As per GSTR-2B (ITC available)", "gstr2b", ""], ["Suggested ITC — Table 4(A)(5) working", "suggested", "text-ok font-semibold"],
-                  ["At risk — follow up with suppliers", "at_risk", "text-danger"], ["In GSTR-2B, not in books", "only_in_2b", "text-warn"], ["Not available as per GSTR-2B", "not_available", "text-muted"]] as const).map(([label, key, cls]) => (
-                  <tr key={key}><td className="whitespace-nowrap">{label}</td>{HEADS.map(([h]) => <td key={h} className={cn("r num", cls, h === "total" && "font-semibold")}>{money(s.itc[key][h])}</td>)}</tr>
-                ))}
+                  ["At risk — follow up with suppliers", "at_risk", "text-danger"], ["In GSTR-2B, not in books", "only_in_2b", "text-warn"], ["Not available as per GSTR-2B", "not_available", "text-muted"],
+                  ["Reverse charge — claim after paying the tax in cash", "reverse_charge", "text-warn"], ["Possibly blocked — section 17(5) keyword flag, check", "possibly_blocked", "text-warn"],
+                  ["Credit notes — ITC to reverse", "credit_notes", "text-danger"]] as const).map(([label, key, cls]) => {
+                  const heads = s.itc[key];
+                  if (!heads || (key !== "books" && ["reverse_charge", "possibly_blocked", "credit_notes"].includes(key) && !heads.total)) return null;
+                  return <tr key={key}><td className="whitespace-nowrap">{label}</td>{HEADS.map(([h]) => <td key={h} className={cn("r num", cls, h === "total" && "font-semibold")}>{money(heads[h])}</td>)}</tr>;
+                })}
               </tbody>
             </table></div>
           </Card>

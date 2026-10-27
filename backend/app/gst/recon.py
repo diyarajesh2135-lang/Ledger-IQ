@@ -11,6 +11,16 @@ Deterministic and explainable: every row ends in one status with the reasons tha
 
 Suggested ITC is the lower of books and GSTR-2B per tax head for matched/probable invoices where GSTR-2B
 shows ITC as available. It is a working figure for the accountant to review, not a filing.
+
+Special cases (deterministic; the accountant decides):
+  reverse charge   GSTR-2B `rev = Y` or a reverse-charge column in the register. The recipient pays this tax in
+                   cash first, so it is kept out of suggested ITC (bucket `reverse_charge`).
+  credit / debit   GSTR-2B `cdnr` notes and a document-type column (or negative amounts) in the register. Notes
+  notes            match only notes of the same type and number; credit notes REDUCE ITC (the larger of books and
+                   GSTR-2B is reversed, bucket `credit_notes`), debit notes add to it like invoices.
+  Sec 17(5)        Register rows whose description/ledger names a commonly blocked category (motor vehicles, food
+                   and catering, club membership, ...) are flagged "possibly blocked" and kept out of suggested ITC
+                   (bucket `possibly_blocked`). This is a keyword flag, not a legal determination.
 """
 from __future__ import annotations
 
@@ -45,7 +55,40 @@ SYNONYMS: Dict[str, Tuple[str, ...]] = {
     "total": ("invoice_value", "total", "invoice_amount", "total_amount", "gross_amount", "val", "total_invoice_value", "bill_amount"),
     "itc_available": ("itc_availability", "itc_available", "itcavl", "eligible_for_itc"),
     "itc_reason": ("reason", "rsn", "itc_unavailability_reason", "reason_for_itc_unavailability"),
+    "doc_type": ("document_type", "doc_type", "note_type", "type_of_note", "type_of_document", "voucher_type"),
+    "reverse_charge": ("reverse_charge", "rcm", "reverse_charge_applicable", "supply_attract_reverse_charge", "rev"),
+    "description": ("description", "nature_of_expense", "expense_head", "ledger", "ledger_name", "item_description", "narration", "category"),
 }
+# Section 17(5) CGST Act: categories whose credit is commonly blocked. Matching is by keyword in the
+# register's description; the result is a prompt to check, since exceptions apply.
+BLOCKED_17_5 = (
+    (r"\bmotor\s*(?:car|vehicle)s?\b|\bcar\s*(?:purchase|hire|rental|lease)\b", "motor vehicles (s.17(5)(a))"),
+    (r"\b(?:food|beverages?|catering|restaurant|meals?)\b", "food, beverages and catering (s.17(5)(b)(i))"),
+    (r"\b(?:beauty|cosmetic|plastic\s*surgery|health\s*services?)\b", "beauty, cosmetic and health services (s.17(5)(b)(i))"),
+    (r"\bmembership\b", "membership of a club or fitness centre (s.17(5)(b)(ii))"),
+    (r"\b(?:life|health)\s*insurance\b", "life or health insurance (s.17(5)(b)(i))"),
+    (r"\b(?:leave\s*travel|ltc|travel\s*benefits?|employee\s*(?:holiday|vacation))\b", "travel benefits to employees (s.17(5)(b)(iii))"),
+    (r"\b(?:construction|civil\s*works?|works\s*contract)\b.*\b(?:building|office|premises|immovable|property)\b", "works contract / construction of immovable property (s.17(5)(c)-(d))"),
+    (r"\b(?:gifts?|free\s*samples?|personal\s*(?:use|consumption))\b", "gifts, free samples or personal consumption (s.17(5)(h))"),
+)
+
+
+def blocked_category(text: str) -> Optional[str]:
+    for pattern, label in BLOCKED_17_5:
+        if re.search(pattern, text or "", re.I):
+            return label
+    return None
+
+
+def _doc_type(value: str) -> Optional[str]:
+    v = (value or "").strip().lower()
+    if not v:
+        return None
+    if "credit" in v or v in ("c", "cn", "cr", "cdn-c"):
+        return "credit_note"
+    if "debit" in v or v in ("d", "dn", "dr", "cdn-d"):
+        return "debit_note"
+    return "invoice"
 REQUIRED = ("gstin", "invoice_no")
 _GSTIN_RE = re.compile(r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 _B36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -99,6 +142,9 @@ class Doc:
     itc_reason: Optional[str] = None
     lines: int = 1
     notes: List[str] = field(default_factory=list)
+    doc_type: str = "invoice"          # invoice | credit_note | debit_note
+    reverse_charge: bool = False
+    blocked_reason: Optional[str] = None
 
     @property
     def tax(self) -> Decimal:
@@ -107,7 +153,8 @@ class Doc:
     def public(self) -> Dict[str, Any]:
         return {"rows": self.rows, "gstin": self.gstin, "supplier": self.supplier, "invoice_no": self.invoice_no, "date": self.date,
                 **{k: float(v) for k, v in self.amounts.items()}, "tax": float(self.tax), "lines": self.lines,
-                "itc_available": self.itc_available, "itc_reason": self.itc_reason}
+                "itc_available": self.itc_available, "itc_reason": self.itc_reason, "doc_type": self.doc_type,
+                "reverse_charge": self.reverse_charge, "blocked_reason": self.blocked_reason}
 
 
 # ---------------------------------------------------------------------------
@@ -173,12 +220,14 @@ def read_table(content: bytes, filename: str, side: str) -> Tuple[List[Doc], Lis
             continue
         amounts: Dict[str, Decimal] = {}
         bad = None
+        negative = False
         for f in AMOUNT_FIELDS:
             raw = get(f)
             value, err = parse_amount(raw) if raw else (Decimal(0), None)
             if err:
                 bad = f"{f.upper() if f in HEADS else f.title()} '{raw}' is not a number."
                 break
+            negative = negative or (value or Decimal(0)) < 0
             amounts[f] = abs(value or Decimal(0))
         if bad:
             skipped.append({"row": src, "reason": bad})
@@ -187,10 +236,15 @@ def read_table(content: bytes, filename: str, side: str) -> Tuple[List[Doc], Lis
             amounts["total"] = amounts["taxable"] + sum(amounts[h] for h in HEADS)
         d = parse_date(get("invoice_date"), fmt) if fmt else None
         avail = get("itc_available").lower()
+        stated_type = _doc_type(get("doc_type"))
+        doc_type = stated_type or ("credit_note" if negative else "invoice")
+        notes = ["Negative amounts: treated as a credit note."] if negative and not stated_type else []
         docs.append(Doc(side=side, rows=[src], gstin=gstin, supplier=get("supplier"), invoice_no=inv, key=invoice_key(inv),
                         date=d.isoformat() if d else None, amounts=amounts,
                         itc_available=(False if avail in ("n", "no", "false", "0") else True) if side == "2b" else None,
-                        itc_reason=get("itc_reason") or None))
+                        itc_reason=get("itc_reason") or None, notes=notes, doc_type=doc_type,
+                        reverse_charge=get("reverse_charge").lower() in ("y", "yes", "true", "1"),
+                        blocked_reason=blocked_category(get("description")) if side == "books" and doc_type != "credit_note" else None))
     if not docs:
         raise GSTError(f"{filename}: no invoice rows were found.")
     cols = {f: table.headers[i] for f, i in mapping.items()}
@@ -203,12 +257,16 @@ def _read_2b_json(content: bytes) -> List[Doc]:
     except (ValueError, UnicodeDecodeError) as exc:
         raise GSTError("The GSTR-2B JSON could not be read.") from exc
     data = payload.get("data", payload) if isinstance(payload, dict) else {}
-    b2b = (data.get("docdata") or {}).get("b2b") or data.get("b2b") or []
+    docdata = data.get("docdata") or {}
+    b2b = docdata.get("b2b") or data.get("b2b") or []
+    cdnr = docdata.get("cdnr") or data.get("cdnr") or []
     docs: List[Doc] = []
     n = 0
-    for supplier in b2b:
+    sections = [(s, s.get("inv", []), "inum", lambda inv: "invoice") for s in b2b]
+    sections += [(s, s.get("nt", []), "ntnum", lambda nt: "credit_note" if str(nt.get("ntty", "C")).upper() == "C" else "debit_note") for s in cdnr]
+    for supplier, entries, number_key, kind in sections:
         gstin = str(supplier.get("ctin", "")).upper()
-        for inv in supplier.get("inv", []):
+        for inv in entries:
             n += 1
             amounts = {f: Decimal(0) for f in AMOUNT_FIELDS}
             items = inv.get("items") or [inv]
@@ -218,11 +276,13 @@ def _read_2b_json(content: bytes) -> List[Doc]:
                     amounts[h] += Decimal(str(item.get(h, 0) or 0))
             amounts["total"] = Decimal(str(inv.get("val", 0) or 0)) or amounts["taxable"] + sum(amounts[h] for h in HEADS)
             d = parse_date(str(inv.get("dt", "")), "%d-%m-%Y") or parse_date(str(inv.get("dt", "")), "%Y-%m-%d")
-            docs.append(Doc(side="2b", rows=[n], gstin=gstin, supplier=str(supplier.get("trdnm", "")), invoice_no=str(inv.get("inum", "")),
-                            key=invoice_key(str(inv.get("inum", ""))), date=d.isoformat() if d else None, amounts=amounts,
-                            itc_available=str(inv.get("itcavl", "Y")).upper() != "N", itc_reason=inv.get("rsn") or None))
+            number = str(inv.get(number_key, "") or inv.get("inum", ""))
+            docs.append(Doc(side="2b", rows=[n], gstin=gstin, supplier=str(supplier.get("trdnm", "")), invoice_no=number,
+                            key=invoice_key(number), date=d.isoformat() if d else None, amounts=amounts,
+                            itc_available=str(inv.get("itcavl", "Y")).upper() != "N", itc_reason=inv.get("rsn") or None,
+                            doc_type=kind(inv), reverse_charge=str(inv.get("rev", "N")).upper() == "Y"))
     if not docs:
-        raise GSTError("The GSTR-2B JSON has no B2B invoices.")
+        raise GSTError("The GSTR-2B JSON has no B2B invoices or credit/debit notes.")
     return docs
 
 
@@ -231,7 +291,7 @@ def _combine(docs: List[Doc]) -> Tuple[List[Doc], List[str]]:
     grouped: Dict[Tuple[str, str], Doc] = {}
     notes = []
     for d in docs:
-        k = (d.gstin, d.key)
+        k = (d.gstin, d.doc_type, d.key)
         if k in grouped:
             g = grouped[k]
             for f in AMOUNT_FIELDS:
@@ -240,6 +300,8 @@ def _combine(docs: List[Doc]) -> Tuple[List[Doc], List[str]]:
             g.lines += 1
             if d.itc_available is False:
                 g.itc_available = False
+            g.reverse_charge = g.reverse_charge or d.reverse_charge
+            g.blocked_reason = g.blocked_reason or d.blocked_reason
         else:
             grouped[k] = d
     multi = [g for g in grouped.values() if g.lines > 1]
@@ -282,7 +344,7 @@ def reconcile(books: List[Doc], gstr2b: List[Doc], tolerance: float = 1.0, date_
     tol = Decimal(str(tolerance))
     books, book_notes = _combine(books)
     gstr2b, g_notes = _combine(gstr2b)
-    by_key = {(g.gstin, g.key): g for g in gstr2b}
+    by_key = {(g.gstin, g.doc_type, g.key): g for g in gstr2b}
     used: set = set()
     results: List[Dict[str, Any]] = []
 
@@ -293,7 +355,7 @@ def reconcile(books: List[Doc], gstr2b: List[Doc], tolerance: float = 1.0, date_
 
     pending: List[Doc] = []
     for b in books:
-        g = by_key.get((b.gstin, b.key))
+        g = by_key.get((b.gstin, b.doc_type, b.key))
         if g is None:
             pending.append(b)
             continue
@@ -301,14 +363,14 @@ def reconcile(books: List[Doc], gstr2b: List[Doc], tolerance: float = 1.0, date_
         reasons, notes = _compare(b, g, tol, date_days)
         if b.invoice_no.strip() != g.invoice_no.strip():
             notes.append(f"Invoice number written differently ('{b.invoice_no}' vs '{g.invoice_no}'); treated as the same.")
-        emit("mismatch" if reasons else "matched", b, g, reasons, notes)
+        emit("mismatch" if reasons else "matched", b, g, reasons, b.notes + notes)
 
     # second pass: same GSTIN, near-identical invoice numbers or same amounts close in date
     open_2b = [g for g in gstr2b if id(g) not in used]
     candidates = []
     for b in pending:
         for g in open_2b:
-            if g.gstin != b.gstin:
+            if g.gstin != b.gstin or g.doc_type != b.doc_type:
                 continue
             same_number = _longest_number(b.invoice_no) is not None and _longest_number(b.invoice_no) == _longest_number(g.invoice_no)
             similar = SequenceMatcher(None, b.key, g.key).ratio()
@@ -327,7 +389,8 @@ def reconcile(books: List[Doc], gstr2b: List[Doc], tolerance: float = 1.0, date_
         emit("probable", b, g, [why] + reasons, notes)
     for b in pending:
         if id(b) not in paired_b:
-            emit("books_only", b, None, ["Not in GSTR-2B: the supplier has not reported this invoice (or reported it in another period). ITC is at risk until it appears."], [])
+            emit("books_only", b, None, ["Not in GSTR-2B: the supplier has not reported this credit note; no ITC is at risk, but the reversal is still due."]
+                 if b.doc_type == "credit_note" else ["Not in GSTR-2B: the supplier has not reported this invoice (or reported it in another period). ITC is at risk until it appears."], list(b.notes))
     for g in open_2b:
         if id(g) not in paired_g:
             emit("gstr2b_only", None, g, ["In GSTR-2B but not in the purchase register: book the invoice if it is yours, or query the supplier."], [])
@@ -337,14 +400,23 @@ def reconcile(books: List[Doc], gstr2b: List[Doc], tolerance: float = 1.0, date_
     for i, r in enumerate(results, start=1):
         r["id"] = i
         g = r["gstr2b"]
+        b = r["books"]
         if g and g["itc_available"] is False:
             r["notes"].append("GSTR-2B shows ITC as not available" + (f" ({g['itc_reason']})" if g.get("itc_reason") else "") + "; excluded from suggested ITC.")
+        r["doc_type"] = (b or g)["doc_type"]
+        if (b and b["reverse_charge"]) or (g and g["reverse_charge"]):
+            r["notes"].append("Reverse charge: you pay this tax in cash; ITC can be claimed only after paying it, so it is not in suggested ITC.")
+        if b and b["blocked_reason"]:
+            r["notes"].append(f"Possibly blocked credit under section 17(5): {b['blocked_reason']}. Kept out of suggested ITC; check whether an exception applies.")
+        if r["doc_type"] == "credit_note":
+            r["notes"].append("Credit note: reduces ITC (the larger of books and GSTR-2B is shown as the reversal).")
     return {"rows": results, "summary": summarise(results), "notes": book_notes + g_notes}
 
 
 def summarise(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     zero = lambda: {h: 0.0 for h in HEADS + ("total",)}  # noqa: E731
-    itc = {k: zero() for k in ("books", "gstr2b", "suggested", "at_risk", "only_in_2b", "not_available")}
+    itc = {k: zero() for k in ("books", "gstr2b", "suggested", "at_risk", "only_in_2b", "not_available",
+                                "reverse_charge", "possibly_blocked", "credit_notes")}
 
     def add(bucket, values: Dict[str, float]):
         for h in HEADS:
@@ -356,10 +428,20 @@ def summarise(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     for r in rows:
         counts[r["status"]] += 1
         b, g = r["books"], r["gstr2b"]
+        if (b or g)["doc_type"] == "credit_note":
+            # A credit note reduces ITC: the larger of the two figures is the reversal to make.
+            add("credit_notes", {h: max(b[h] if b else 0.0, g[h] if g else 0.0) for h in HEADS})
+            continue
         if b:
             add("books", b)
         if g:
             add("gstr2b" if g["itc_available"] is not False else "not_available", g)
+        if (b and b["reverse_charge"]) or (g and g["reverse_charge"]):
+            add("reverse_charge", b or g)
+            continue
+        if b and b["blocked_reason"] and r["status"] in ("matched", "mismatch", "probable"):
+            add("possibly_blocked", {h: min(b[h], g[h]) for h in HEADS} if g else b)
+            continue
         if r["status"] in ("matched", "mismatch", "probable") and b and g and g["itc_available"] is not False:
             add("suggested", {h: min(b[h], g[h]) for h in HEADS})
             add("at_risk", {h: max(b[h] - g[h], 0.0) for h in HEADS})

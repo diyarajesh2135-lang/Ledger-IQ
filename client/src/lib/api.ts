@@ -297,7 +297,8 @@ export type GstDoc = { rows: number[]; gstin: string; supplier: string; invoice_
 export type GstRow = { id: number; status: GstStatus; gstin: string; supplier: string; invoice_no: string; books: GstDoc | null; gstr2b: GstDoc | null; reasons: string[]; notes: string[] };
 export type GstSummary = {
   counts: Record<GstStatus, number>; total: number; match_rate: number;
-  itc: { books: GstHeads; gstr2b: GstHeads; suggested: GstHeads; at_risk: GstHeads; only_in_2b: GstHeads; not_available: GstHeads };
+  itc: { books: GstHeads; gstr2b: GstHeads; suggested: GstHeads; at_risk: GstHeads; only_in_2b: GstHeads; not_available: GstHeads;
+    reverse_charge?: GstHeads; possibly_blocked?: GstHeads; credit_notes?: GstHeads };
   vendor_followups: Array<{ gstin: string; supplier: string; invoices: string[]; tax_at_stake: number }>;
 };
 export type GstReconItem = { recon_id: string; name: string; period: string | null; books_filename: string; gstr2b_filename: string; created_by: string | null; created_at: string; summary: GstSummary };
