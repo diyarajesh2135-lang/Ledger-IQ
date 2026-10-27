@@ -1,7 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/lib/auth";
-import type { Role } from "@/lib/api";
 import { errText } from "@/lib/format";
 import { Logo } from "@/components/Shell";
 import { tourFlag } from "@/components/Tour";
@@ -53,8 +52,9 @@ export function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [mode, setMode] = useState<"create" | "join">(() => (new URLSearchParams(window.location.search).get("invite") ? "join" : "create"));
   const [org, setOrg] = useState("");
-  const [role, setRole] = useState<Role>("ACCOUNTANT");
+  const [invite, setInvite] = useState(() => new URLSearchParams(window.location.search).get("invite") ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -64,7 +64,10 @@ export function Register() {
     if (password.length < 12) return setError("Password must be at least 12 characters.");
     if (password !== confirm) return setError("Passwords don't match.");
     setBusy(true);
-    try { await register(email, password, org.trim(), role); tourFlag.request(); await login(email, password); }
+    try {
+      await register(email, password, mode === "create" ? org.trim() : null, mode === "join" ? invite.trim() : null);
+      tourFlag.request(); await login(email, password);
+    }
     catch (err) { setError(errText(err)); }
     finally { setBusy(false); }
   }
@@ -73,14 +76,18 @@ export function Register() {
     <Frame title="Create account" footer={<>Have an account? <Link href="/signin" className="link">Sign in</Link></>}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Email" htmlFor="r-email"><Input id="r-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></Field>
-        <Field label="Organization" htmlFor="r-org"><Input id="r-org" value={org} onChange={(e) => setOrg(e.target.value)} maxLength={128} required /></Field>
-        <Field label="Role" htmlFor="r-role">
-          <Select id="r-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            <option value="ACCOUNTANT">Accountant</option>
-            <option value="CA_AUDITOR">CA auditor</option>
-            <option value="ADMIN">Admin</option>
+        <Field label="Organisation" htmlFor="r-mode">
+          <Select id="r-mode" value={mode} onChange={(e) => setMode(e.target.value as "create" | "join")}>
+            <option value="create">Create a new organisation (you become its administrator)</option>
+            <option value="join">Join an organisation with an invitation code</option>
           </Select>
         </Field>
+        {mode === "create"
+          ? <Field label="New organisation ID" htmlFor="r-org"><Input id="r-org" value={org} onChange={(e) => setOrg(e.target.value)} maxLength={128} required /></Field>
+          : <Field label="Invitation code" htmlFor="r-invite"><Input id="r-invite" value={invite} onChange={(e) => setInvite(e.target.value)} maxLength={200} autoComplete="off" required /></Field>}
+        <p className="text-[12px] text-muted">{mode === "create"
+          ? "The ID must not be in use. To join an existing organisation, ask one of its administrators for an invitation code."
+          : "Your role and organisation come from the invitation."}</p>
         <Field label="Password" htmlFor="r-pass"><Input id="r-pass" type="password" autoComplete="new-password" placeholder="At least 12 characters" value={password} onChange={(e) => setPassword(e.target.value)} required /></Field>
         <Field label="Confirm password" htmlFor="r-confirm"><Input id="r-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required /></Field>
         <ErrorText>{error}</ErrorText>

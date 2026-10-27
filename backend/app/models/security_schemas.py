@@ -13,10 +13,19 @@ class UserRole(str, Enum):
 
 
 class UserRegistration(BaseModel):
+    """Public sign-up. There is deliberately no role field: the server assigns the role
+    (founder of a new organisation → ADMIN; invitee → the invited role). Unknown fields
+    such as a legacy ``role`` are ignored."""
     email: str = Field(min_length=3, max_length=320)
     password: str = Field(min_length=12, max_length=256)
-    organization_id: str = Field(min_length=1, max_length=128)
-    role: UserRole = UserRole.ACCOUNTANT
+    organization_id: Optional[str] = Field(default=None, max_length=128)
+    invite_code: Optional[str] = Field(default=None, max_length=200)
+
+
+class InvitationCreate(BaseModel):
+    role: UserRole
+    email: Optional[str] = Field(default=None, max_length=320)
+    expires_in_days: int = Field(default=7, ge=1, le=30)
 
 
 class LoginRequest(BaseModel):
@@ -31,6 +40,7 @@ class SafeUser(BaseModel):
     role: UserRole
     is_active: bool
     created_at: datetime
+    permissions: List[str] = Field(default_factory=list)
 
 
 class TokenResponse(BaseModel):

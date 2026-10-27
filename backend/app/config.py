@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     RATE_LIMIT: int = 60
     RATE_LIMIT_WINDOW_SECONDS: int = 60
+    # Reverse proxies whose X-Forwarded-For header is believed (exact peer IPs). Empty:
+    # the header is ignored and the TCP peer address identifies the client.
+    TRUSTED_PROXIES: List[str] = []
 
     # File upload constraints
     ALLOWED_UPLOAD_EXTENSIONS: List[str] = [".csv", ".xlsx", ".xls"]

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { api, type Finding, type ReviewAction, type ReviewEvent } from "@/lib/api";
 import { useAssistant } from "@/lib/assistant";
+import { useAuth } from "@/lib/auth";
 import { date, errText, label } from "@/lib/format";
 import { Button, cn, Dot, Drawer, ErrorText, SeverityLabel, Textarea, useToast, type Tone } from "@/components/ui";
 import { Amount, Section } from "./shared";
@@ -31,6 +32,9 @@ export function FindingDrawer({ auditId, finding, onClose, onChanged, onOpenTxn,
   auditId: string; finding: Finding | null; onClose: () => void; onChanged: () => void; onOpenTxn: (rowId: number) => void; readOnly?: boolean;
 }) {
   const { ask } = useAssistant();
+  const { can } = useAuth();
+  // Comments and corrective actions are responses; every other action is a review decision.
+  const canDecide = can("finding.decide");
   const toast = useToast();
   const [history, setHistory] = useState<ReviewEvent[] | null>(null);
   const [action, setAction] = useState<ReviewAction | null>(null);
@@ -83,9 +87,10 @@ export function FindingDrawer({ auditId, finding, onClose, onChanged, onOpenTxn,
             </>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              {ACTIONS.map(([a, l, hint]) => <Button key={a} size="sm" variant={a === "confirm" ? "primary" : "secondary"} title={hint} onClick={() => setAction(a)}>{l}</Button>)}
+              {ACTIONS.filter(([a]) => canDecide || a === "corrective_action").map(([a, l, hint]) => <Button key={a} size="sm" variant={a === "confirm" ? "primary" : "secondary"} title={hint} onClick={() => setAction(a)}>{l}</Button>)}
               <Button size="sm" variant="ghost" onClick={() => setAction("comment")}>Add note</Button>
-              {decided && <Button size="sm" variant="ghost" loading={busy} onClick={() => submit("reopen")}>Reopen</Button>}
+              {decided && canDecide && <Button size="sm" variant="ghost" loading={busy} onClick={() => submit("reopen")}>Reopen</Button>}
+              {!canDecide && <span className="text-[12px] text-muted">Review decisions are made by a CA auditor or administrator.</span>}
             </div>
           )}
         </div>

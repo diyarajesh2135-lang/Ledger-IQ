@@ -11,16 +11,26 @@ _lock = threading.Lock()
 _buckets = defaultdict(list)
 
 
-def client_key(request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    return (forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "unknown"))
+def client_key(request, settings: Optional[Settings] = None) -> str:
+    """The client address. X-Forwarded-For is only believed when the TCP peer is a configured
+    trusted proxy; then the right-most hop that is not itself a trusted proxy is the client."""
+    settings = settings or get_settings()
+    peer = request.client.host if request.client else "unknown"
+    trusted = set(settings.TRUSTED_PROXIES)
+    if peer not in trusted:
+        return peer
+    hops = [h.strip() for h in (request.headers.get("x-forwarded-for") or "").split(",") if h.strip()]
+    for hop in reversed(hops):
+        if hop not in trusted:
+            return hop
+    return peer
 
 
 def check(request, bucket: Optional[str] = None, limit: Optional[int] = None, window: Optional[int] = None, settings: Optional[Settings] = None) -> bool:
     settings = settings or get_settings()
     limit = limit or settings.RATE_LIMIT
     window = window or settings.RATE_LIMIT_WINDOW_SECONDS
-    key = f"{bucket or request.url.path}:{client_key(request)}"
+    key = f"{bucket or request.url.path}:{client_key(request, settings)}"
     now = time.monotonic()
     with _lock:
         timestamps = [timestamp for timestamp in _buckets[key] if now - timestamp < window]

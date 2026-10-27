@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Request, UploadFile, status
 
 from app.config import Settings, get_settings
 from app.models.schemas import DatasetSummaryResponse, UploadResponse
+from app.dependencies import permissions
 from app.dependencies.security import enforce_organization, get_current_user
 from app.core.exceptions import DatasetNotFoundError
 from app.services import dataset_store
@@ -41,6 +42,7 @@ async def upload_transactions(
     user=Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> UploadResponse:
+    permissions.require(user, "data.import", "Your role cannot import data.")
     filename = validate_filename(file.filename, request=request, settings=settings)
     content = await file.read()
     validate_content_size(content, settings, request=request)

@@ -9,11 +9,11 @@ from pydantic import BaseModel, Field
 
 from app.audit import workspace
 from app.config import Settings, get_settings
+from app.dependencies import permissions
 from app.dependencies.security import get_current_user
 from app.ledger import mapping, mis
 
 router = APIRouter(tags=["Ledger mapping & MIS"])
-WRITE_ROLES = ("ADMIN", "ACCOUNTANT", "CA_AUDITOR")
 
 
 class LedgerChoice(BaseModel):
@@ -35,8 +35,7 @@ class LedgerSettingsBody(BaseModel):
 
 
 def _guard(user: dict) -> None:
-    if user.get("role") not in WRITE_ROLES:
-        raise HTTPException(status_code=403, detail="Your role cannot change ledger mapping.")
+    permissions.require(user, "ledger.edit", "Your role cannot change ledger mapping.")
 
 
 def _err(exc: mapping.LedgerError) -> HTTPException:

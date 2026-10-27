@@ -20,6 +20,7 @@ from app.services.invoice_reconciliation_service import reconcile_invoice
 from app.services.invoice_transaction_service import invoice_to_transaction
 from app.services.invoice_validation_service import validate_invoice
 from app.services.secure_upload_service import validate_content_size, validate_filename
+from app.dependencies import permissions
 from app.dependencies.security import enforce_organization, get_current_user
 from app.services.invoice_ocr_service import InvoiceOCRUnavailableError
 from datetime import datetime, timezone
@@ -60,6 +61,7 @@ def list_invoices(user=Depends(get_current_user), settings: Settings = Depends(g
 
 @router.post("/upload", response_model=InvoiceUploadResponse, status_code=201)
 async def upload_invoice(file: UploadFile = File(...), request: Request = None, user=Depends(get_current_user), settings: Settings = Depends(get_settings)):
+    permissions.require(user, "data.import", "Your role cannot upload invoices.")
     filename = validate_filename(file.filename or "invoice", request=request, settings=settings)
     extension = Path(filename).suffix.lower()
     if extension not in {".jpg", ".jpeg", ".png", ".tiff", ".bmp", ".webp", ".pdf"}:
@@ -91,6 +93,7 @@ def get_invoice(invoice_id: str, settings: Settings = Depends(get_settings), use
 
 @router.post("/{invoice_id}/validate", response_model=InvoiceValidationResult)
 def validate_endpoint(invoice_id: str, settings: Settings = Depends(get_settings), user=Depends(get_current_user), request: Request = None):
+    permissions.require(user, "data.import", "Your role cannot re-validate invoices.")
     record = _record_or_404(invoice_id, settings, user, request)
     result = validate_invoice(InvoiceData(**record["extracted"]))
     record["validation"] = result.model_dump(); invoice_store.save(record, settings)

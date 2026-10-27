@@ -1,13 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, token, type AuthUser, type Role } from "./api";
+import { api, token, type AuthUser } from "./api";
 
 type Status = "loading" | "in" | "out";
 type Auth = {
   user: AuthUser | null;
   status: Status;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, org: string, role: Role) => Promise<void>;
+  register: (email: string, password: string, org: string | null, inviteCode: string | null) => Promise<void>;
   logout: () => void;
+  /** Mirrors the server permission matrix for showing or hiding controls; the server enforces it. */
+  can: (permission: string) => boolean;
 };
 
 const Ctx = createContext<Auth | null>(null);
@@ -30,13 +32,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Auth>(() => ({
     user, status, logout,
+    can: (permission) => !!user?.permissions?.includes(permission),
     login: async (email, password) => {
       const res = await api.login(email, password);
       token.set(res.access_token);
       setUser(res.user);
       setStatus("in");
     },
-    register: async (email, password, org, role) => { await api.register(email, password, org, role); },
+    register: async (email, password, org, inviteCode) => { await api.register(email, password, org, inviteCode); },
   }), [user, status, logout]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

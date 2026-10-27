@@ -1,22 +1,70 @@
+import { useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { api } from "@/lib/api";
+import { api, type Invitation, type Role } from "@/lib/api";
 import { useAssistantContext } from "@/lib/assistant";
 import { useAuth } from "@/lib/auth";
 import { count, date, errText, label } from "@/lib/format";
 import { useData } from "@/lib/useData";
 import { PageHeader } from "@/components/Shell";
-import { Button, Card, Dot, EmptyState, ErrorState, KeyValues, Metric, Spinner, Tabs } from "@/components/ui";
+import { Button, Card, Dot, EmptyState, ErrorState, ErrorText, Field, Input, KeyValues, Metric, Select, Spinner, Tabs, useToast } from "@/components/ui";
 
 type Tab = "organisation" | "account" | "security" | "diagnostics";
 
+function Invitations() {
+  const { data, error, loading, reload } = useData(() => api.invitations());
+  const toast = useToast();
+  const [role, setRole] = useState<Role>("ACCOUNTANT");
+  const [email, setEmail] = useState("");
+  const [issued, setIssued] = useState<Invitation | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const create = async () => {
+    setBusy(true); setErr("");
+    try { setIssued(await api.createInvitation({ role, email: email.trim() || null })); setEmail(""); await reload(); }
+    catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  };
+  const revoke = async (id: string) => {
+    try { await api.revokeInvitation(id); toast("Invitation revoked"); await reload(); } catch (e) { toast(errText(e), "danger"); }
+  };
+  const state = (i: Invitation) => (i.used_at ? `Used by ${i.used_by}` : i.revoked_at ? "Revoked" : i.expires_at < new Date().toISOString() ? "Expired" : "Open");
+  return (
+    <Card title="Invitations" description="New members join only with a single-use code issued here. The code fixes their role and organisation, and is shown once.">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Role" htmlFor="inv-role">
+          <Select id="inv-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            <option value="ACCOUNTANT">Accountant</option><option value="CA_AUDITOR">CA auditor</option><option value="ADMIN">Admin</option>
+          </Select>
+        </Field>
+        <Field label="Email (optional — binds the code)" htmlFor="inv-email"><Input id="inv-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Button loading={busy} onClick={create}>Create invitation</Button>
+      </div>
+      <ErrorText>{err}</ErrorText>
+      {issued?.code && (
+        <div className="mt-3 rounded-lg bg-surface-2 px-3.5 py-2.5 text-[13px]">
+          Share this code with the new member now; it will not be shown again (expires {date(issued.expires_at)}):
+          <div className="mt-1 select-all break-all font-mono text-[12.5px]">{issued.code}</div>
+        </div>
+      )}
+      {error ? <ErrorState message={errText(error)} onRetry={reload} /> : loading && !data ? <Spinner /> : data && data.length > 0 && (
+        <table className="table compact mt-4"><thead><tr><th>Role</th><th>Email</th><th>Created</th><th>Status</th><th /></tr></thead>
+          <tbody>{data.map((i) => (
+            <tr key={i.invitation_id}><td>{label(i.role)}</td><td>{i.email ?? "Anyone with the code"}</td><td className="whitespace-nowrap">{date(i.created_at)}</td><td>{state(i)}</td>
+              <td className="r">{state(i) === "Open" && <Button size="sm" variant="ghost" onClick={() => revoke(i.invitation_id)}>Revoke</Button>}</td></tr>
+          ))}</tbody></table>
+      )}
+    </Card>
+  );
+}
+
 function Organisation() {
+  const { can } = useAuth();
   const { data, error, loading, reload } = useData(() => api.organisation());
   if (error) return <ErrorState message={errText(error)} onRetry={reload} />;
   if (loading || !data) return <Spinner />;
   return (
     <div className="space-y-5">
       <Card title="Organisation"><KeyValues cols={2} items={[["Organisation ID", data.organization_id], ["Members", count(data.members.length)]]} /></Card>
-      <Card title="Members" flush description="Everyone in this organisation sees its audits, imports, policies and reports. New members join by registering with the same organisation ID.">
+      <Card title="Members" flush description="Everyone in this organisation sees its audits, imports, policies and reports. New members join with an invitation from an administrator.">
         <table className="table"><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead>
           <tbody>{data.members.map((m) => (
             <tr key={m.user_id}><td className="font-semibold">{m.email}{m.user_id === data.current_user.user_id && <span className="ml-2 text-[12px] font-normal text-muted">you</span>}</td>
@@ -24,6 +72,7 @@ function Organisation() {
               <td><Dot tone={m.is_active ? "ok" : "muted"}>{m.is_active ? "Active" : "Inactive"}</Dot></td><td className="whitespace-nowrap">{date(m.created_at)}</td></tr>
           ))}</tbody></table>
       </Card>
+      {can("members.manage") && <Invitations />}
     </div>
   );
 }

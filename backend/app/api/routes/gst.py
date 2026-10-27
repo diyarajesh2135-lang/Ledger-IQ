@@ -9,20 +9,19 @@ from fastapi.responses import Response
 
 from app.audit import workspace
 from app.config import Settings, get_settings
+from app.dependencies import permissions
 from app.dependencies.security import get_current_user
 from app.gst import recon as engine
 from app.gst import store
 from app.services.secure_upload_service import validate_content_size, validate_filename
 
 router = APIRouter(prefix="/gst", tags=["GST reconciliation"])
-WRITE_ROLES = ("ADMIN", "ACCOUNTANT", "CA_AUDITOR")
 DEMO = Path(__file__).resolve().parents[2] / "demo"
 ALLOWED = {".csv", ".tsv", ".txt", ".xlsx", ".json"}
 
 
 def _guard(user: dict) -> None:
-    if user.get("role") not in WRITE_ROLES:
-        raise HTTPException(status_code=403, detail="Your role cannot run GST reconciliations.")
+    permissions.require(user, "data.import", "Your role cannot run GST reconciliations.")
 
 
 def _err(exc: engine.GSTError) -> HTTPException:

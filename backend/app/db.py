@@ -332,6 +332,47 @@ _MIGRATIONS = [
         updated_at       TEXT NOT NULL
     );
     """,
+    # v4: accounts move from data/security/users.json into the database (transactions,
+    #     unique emails); organisations and admin-issued invitations. The JSON file is
+    #     imported once by auth_service and left in place untouched.
+    """
+    CREATE TABLE IF NOT EXISTS organizations (
+        organization_id  TEXT PRIMARY KEY,
+        created_by       TEXT,
+        created_at       TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS users (
+        user_id          TEXT PRIMARY KEY,
+        email            TEXT NOT NULL UNIQUE,
+        password_hash    TEXT NOT NULL,
+        organization_id  TEXT NOT NULL,
+        role             TEXT NOT NULL,
+        is_active        INTEGER NOT NULL DEFAULT 1,
+        created_at       TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_users_org ON users (organization_id);
+
+    CREATE TABLE IF NOT EXISTS invitations (
+        invitation_id    TEXT PRIMARY KEY,
+        organization_id  TEXT NOT NULL,
+        role             TEXT NOT NULL,
+        email            TEXT,
+        code_hash        TEXT NOT NULL UNIQUE,
+        created_by       TEXT,
+        created_at       TEXT NOT NULL,
+        expires_at       TEXT NOT NULL,
+        used_at          TEXT,
+        used_by          TEXT,
+        revoked_at       TEXT
+    );
+    CREATE INDEX IF NOT EXISTS ix_invitations_org ON invitations (organization_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS app_meta (
+        key    TEXT PRIMARY KEY,
+        value  TEXT NOT NULL
+    );
+    """,
 ]
 
 _lock = threading.Lock()

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 
 from app.config import Settings, get_settings
 from app.core.exceptions import DocumentValidationError, DuplicateDocumentError, EmptyFileError
+from app.dependencies import permissions
 from app.dependencies.security import get_current_user, require_admin
 from app.models.rag_schemas import (
     DocumentMetadata,
@@ -38,6 +39,7 @@ async def upload_rag_document(
     user=Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> DocumentUploadResponse:
+    permissions.require(user, "policy.upload", "Your role cannot add policy documents.")
     filename = validate_filename(file.filename or "unnamed-document", request=request, settings=settings)
     content = await file.read()
     try:
@@ -57,6 +59,7 @@ async def upload_rag_document(
 
 @router.delete("/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None, summary="Remove a policy document")
 def delete_rag_document(document_id: str, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> None:
+    permissions.require(user, "policy.approve", "Only administrators and CA auditors can remove policy documents.")
     docs = {d["document_id"]: d for d in knowledge_base.organisation_documents(user.get("organization_id"), settings)}
     record = docs.get(document_id)
     if record is None:

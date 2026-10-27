@@ -216,6 +216,7 @@ The suite runs against a temporary data directory with offline embeddings and a 
 - `test_imports.py`: parsing (preamble, delimiter, encoding, XLSX, binary), value parsing, mapping suggestions, the exact validation counts for `tests/fixtures/bank_statement.csv`, blocking vs error vs warning, mixed currency, sign conventions, overlap and repeat uploads, persistence, idempotent commit.
 - `test_workspace.py`: the fixture produces exactly the expected findings (TXN-12 HIGH, BAL-BREAKS at T14, DUPX-3-4, REF reuse on T3/T4/T9, PER-OUTSIDE T17, REF-MISSING, DQ with 3 rejected rows). Also: configurable thresholds, the review audit trail, report snapshots and cached renditions, policy rule approval and versioning, overview, settings, archiving, and upgrade from schema v1.
 - `test_audit_engine.py`: rules, the cache key, the **caching acceptance test** (a repeated equivalent request does not increase the LLM call count, including after a simulated restart and when opening reports), invalidation, concurrency, LLM failure, failed runs, organisation isolation, invoices.
+- `test_security_phase1.py`: registration cannot grant ADMIN or join an existing organisation; invitation rules (single use, expiry, email binding, revocation); the role × permission matrix; cross-organisation 404s; legacy account import; a corrupt account store fails closed; concurrent registrations; spoofed `X-Forwarded-For`.
 - `test_assistant.py`: grounded answers, exact totals, citations, validation of LLM output (invented numbers or ids are rejected), proposed actions that do not mutate, conversation privacy, prompt injection.
 
 Frontend: `npm run check` (TypeScript) and `npm run build`.
@@ -224,6 +225,12 @@ Frontend: `npm run check` (TypeScript) and `npm run build`.
 
 ## 9. Upgrade notes
 
+- **Accounts and roles (schema v4).** Accounts now live in the database. On first start, the existing `data/security/users.json` accounts are imported unchanged, and the file is left in place but no longer written. If that file cannot be read, sign-in returns 503 and nothing is overwritten. Registration either creates a **new** organisation, whose founder becomes its administrator, or joins an existing one with a single-use **invitation code** from an administrator (Settings → Organisation). The role can no longer be chosen at sign-up. Permissions are defined once in `backend/app/dependencies/permissions.py`:
+  - **Accountant:** imports data and maps ledgers.
+  - **CA auditor:** decides on findings and approves policy limits.
+  - **Both:** run audits, respond to findings and export reports.
+  - **Administrators:** everything, plus members, security and diagnostics.
+- `X-Forwarded-For` is honoured only from proxies listed in `TRUSTED_PROXIES`.
 - Navigation is now Overview · Audits · Transactions · Reports · Policies, plus Settings. Invoices live in each audit's **Invoices** tab. Security and diagnostics are under Settings.
 - **Policy limits are no longer applied automatically.** Open each document on the Policies page and approve the limits it contains. Until then, R-POL-01 is skipped and says why.
 - Earlier datasets keep working: their transactions are copied into the new table the first time they are used, and each one that already had runs gets an audit named "Audit — <file>".

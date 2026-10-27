@@ -3,7 +3,8 @@
 export type ApiError = { status: number; message: string; details?: unknown };
 
 export type Role = "ADMIN" | "ACCOUNTANT" | "CA_AUDITOR";
-export type AuthUser = { user_id: string; email: string; organization_id: string; role: Role | string; is_active: boolean; created_at: string };
+/** `permissions` mirrors the server's permission matrix (backend/app/dependencies/permissions.py); the server stays authoritative. */
+export type AuthUser = { user_id: string; email: string; organization_id: string; role: Role | string; is_active: boolean; created_at: string; permissions?: string[] };
 export type LoginResponse = { access_token: string; token_type: string; expires_in: number; user: AuthUser };
 
 // ---------------------------------------------------------------------------
@@ -173,7 +174,9 @@ export type OverviewData = {
   recent_reports: ReportListItem[]; activity: Activity[];
 };
 export type DatasetItem = { dataset_id: string; filename: string; rows: number; uploaded_at: string; uploaded_by: string | null; import_id: string | null; period: { start: string | null; end: string | null } | null; audits: Array<{ audit_id: string; name: string }> };
-export type Organisation = { organization_id: string; current_user: AuthUser; members: AuthUser[]; roles: Record<string, string> };
+export type Organisation = { organization_id: string; current_user: AuthUser; members: AuthUser[]; roles: Record<string, string>; permissions?: Record<string, string[]> };
+export type Invitation = { invitation_id: string; organization_id: string; role: Role; email: string | null; created_by: string | null; created_at: string; expires_at: string;
+  used_at: string | null; used_by: string | null; revoked_at: string | null; code?: string };
 export type Diagnostics = {
   database: { schema_version: number; path: string }; ai: { enabled: boolean; provider: string | null; model: string | null };
   runs: Record<string, number>; recent_failures: Array<{ run_id: string; audit_id: string | null; created_at: string; error: { code: string; stage?: string; message: string } | null }>;
@@ -306,7 +309,9 @@ export type Mis = {
 export const api = {
   // auth
   login: (email: string, password: string) => request<LoginResponse>("/auth/login", post({ email, password })),
-  register: (email: string, password: string, organization_id: string, role: Role) => request<AuthUser>("/auth/register", post({ email, password, organization_id, role })),
+  // Public sign-up: found a new organisation (you become its administrator) or join one with an invitation code.
+  register: (email: string, password: string, organization_id: string | null, invite_code: string | null) =>
+    request<AuthUser>("/auth/register", post({ email, password, organization_id, invite_code })),
   me: () => request<AuthUser>("/auth/me"),
 
   // overview and audits
@@ -371,6 +376,9 @@ export const api = {
 
   // settings
   organisation: () => request<Organisation>("/organisation"),
+  invitations: () => request<Invitation[]>("/organisation/invitations"),
+  createInvitation: (body: { role: Role; email?: string | null; expires_in_days?: number }) => request<Invitation>("/organisation/invitations", post(body)),
+  revokeInvitation: (id: string) => request<void>(`/organisation/invitations/${enc(id)}`, { method: "DELETE" }),
   diagnostics: () => request<Diagnostics>("/diagnostics"),
   securityEvents: () => request<SecurityEvent[]>("/security/events"),
   securitySummary: () => request<SecuritySummary>("/security/summary"),

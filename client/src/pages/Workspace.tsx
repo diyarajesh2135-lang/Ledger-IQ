@@ -3,6 +3,7 @@ import { Link, useLocation, useParams, useSearch } from "wouter";
 import { Sparkles } from "lucide-react";
 import { api, type CacheInfo, type RunDetail } from "@/lib/api";
 import { useAssistant, useAssistantContext, useOnDataChanged } from "@/lib/assistant";
+import { useAuth } from "@/lib/auth";
 import { count, date, errText, period } from "@/lib/format";
 import { useData } from "@/lib/useData";
 import { PageHeader } from "@/components/Shell";
@@ -48,6 +49,7 @@ export default function WorkspacePage() {
   const [confirmRegen, setConfirmRegen] = useState(false);
   const toast = useToast();
   const { ask } = useAssistant();
+  const { can } = useAuth();
   const timer = useRef<number | null>(null);
 
   const finding = ws?.result?.findings.find((f) => f.finding_id === findingId) ?? null;
@@ -190,7 +192,7 @@ export default function WorkspacePage() {
           {tab === "transactions" && <AuditTransactions auditId={id} initialFinding={search.get("filter_finding")} onOpenFinding={openFinding}
             openRow={txnParam ? Number(txnParam) : null} setOpenRow={(r) => setParams({ txn: r == null ? null : String(r) })} />}
           {tab === "mis" && <MisTab auditId={id} />}
-          {tab === "ledgers" && <LedgersTab auditId={id} canWrite />}
+          {tab === "ledgers" && <LedgersTab auditId={id} canWrite={can("ledger.edit")} />}
           {tab === "reconciliation" && <ReconciliationTab auditId={id} onOpenTxn={openTxn} />}
           {tab === "data" && <DataTab ws={ws} />}
           {tab === "history" && <HistoryTab ws={ws} />}

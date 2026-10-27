@@ -3,6 +3,7 @@ import { useLocation, useSearch } from "wouter";
 import { Sparkles } from "lucide-react";
 import { api, type PolicyRule } from "@/lib/api";
 import { useAssistant, useAssistantContext } from "@/lib/assistant";
+import { useAuth } from "@/lib/auth";
 import { bytes, date, errText, money } from "@/lib/format";
 import { useData } from "@/lib/useData";
 import { PageHeader } from "@/components/Shell";
@@ -45,6 +46,7 @@ function EditRule({ rule, onClose, onSaved }: { rule: PolicyRule; onClose: () =>
 
 function DocumentDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const { data, error, loading, reload } = useData(() => api.policy(id), [id]);
+  const canApprove = useAuth().can("policy.approve");
   const [edit, setEdit] = useState<PolicyRule | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -83,12 +85,12 @@ function DocumentDrawer({ id, onClose, onChanged }: { id: string; onClose: () =>
                     <blockquote className="mt-2 border-l-2 border-accent/40 pl-3 text-[12.5px] text-muted">“{r.source_text}”</blockquote>
                     {r.note && <p className="mt-1 text-[12px] text-muted">Note: {r.note}</p>}
                     {r.reviewed_by && <p className="mt-1 text-[12px] text-faint">{r.status} by {r.reviewed_by}, {date(r.reviewed_at, true)}</p>}
-                    <div className="mt-2.5 flex flex-wrap gap-2">
+                    {canApprove ? <div className="mt-2.5 flex flex-wrap gap-2">
                       {r.status !== "approved" && <Button size="sm" loading={busy === r.rule_id + "approve"} onClick={() => decide(r, "approve")}>Approve</Button>}
                       {r.status === "proposed" && <Button size="sm" variant="secondary" loading={busy === r.rule_id + "reject"} onClick={() => decide(r, "reject")}>Reject</Button>}
                       <Button size="sm" variant="secondary" onClick={() => setEdit(r)}>Correct limits</Button>
                       {r.status !== "proposed" && <Button size="sm" variant="ghost" loading={busy === r.rule_id + "reopen"} onClick={() => decide(r, "reopen")}>Return to review</Button>}
-                    </div>
+                    </div> : <p className="mt-2 text-[12px] text-muted">Policy limits are approved by a CA auditor or administrator.</p>}
                   </li>
                 ))}
               </ul>
@@ -110,6 +112,7 @@ function DocumentDrawer({ id, onClose, onChanged }: { id: string; onClose: () =>
 export default function Policies() {
   useAssistantContext({ page: "policies" });
   const { ask } = useAssistant();
+  const { can } = useAuth();
   const { data, error, loading, reload } = useData(() => api.policies());
   const search = new URLSearchParams(useSearch());
   const [, navigate] = useLocation();
@@ -161,7 +164,7 @@ export default function Policies() {
                       )}
                     </td>
                     <td><Dot tone={d.chunk_count ? "ok" : "warn"}>{d.chunk_count ? `${d.chunk_count} passages` : "Not indexed"}</Dot></td>
-                    <td className="r" onClick={(e) => e.stopPropagation()}><Menu items={[{ label: "Open", onSelect: () => navigate(`/policies?doc=${d.document_id}`) }, { label: "Remove document", danger: true, onSelect: () => setRemove({ id: d.document_id, name: d.filename }) }]} /></td>
+                    <td className="r" onClick={(e) => e.stopPropagation()}><Menu items={[{ label: "Open", onSelect: () => navigate(`/policies?doc=${d.document_id}`) }, { label: "Remove document", danger: true, disabled: !can("policy.approve"), onSelect: () => setRemove({ id: d.document_id, name: d.filename }) }]} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -8,18 +8,17 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from app.audit import workspace
 from app.audit.models import ImportCommitRequest, ImportValidateRequest
 from app.config import Settings, get_settings
+from app.dependencies import permissions
 from app.dependencies.security import get_current_user
 from app.imports import fields as F
 from app.imports import service
 from app.services.secure_upload_service import validate_filename
 
 router = APIRouter(prefix="/imports", tags=["Imports"])
-WRITE_ROLES = ("ADMIN", "ACCOUNTANT", "CA_AUDITOR")
 
 
 def _guard(user: dict) -> None:
-    if user.get("role") not in WRITE_ROLES:
-        raise HTTPException(status_code=403, detail="Your role cannot import data.")
+    permissions.require(user, "data.import", "Your role cannot import data.")
 
 
 def _err(exc: service.ImportError_) -> HTTPException:

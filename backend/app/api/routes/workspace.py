@@ -11,17 +11,16 @@ from app.audit.jobs import get_jobs
 from app.audit.models import AuditCreate, AuditRequest, AuditUpdate, ReportCreate, ReviewAction, RunRequest
 from app.config import Settings, get_settings
 from app.db import connect
+from app.dependencies import permissions
 from app.dependencies.security import enforce_organization, get_current_user
 from app.imports.service import ensure_transactions
 from app.services import dataset_store
 
 router = APIRouter(tags=["Audit workspace"])
-WRITE_ROLES = ("ADMIN", "ACCOUNTANT", "CA_AUDITOR")
 
 
-def _can_write(user: dict) -> None:
-    if user.get("role") not in WRITE_ROLES:
-        raise HTTPException(status_code=403, detail="Your role cannot change audit records.")
+def _can_write(user: dict, permission: str = "audit.manage") -> None:
+    permissions.require(user, permission, "Your role cannot change audit records.")
 
 
 def _audit(user: dict, audit_id: str, settings: Settings) -> Dict[str, Any]:
@@ -131,7 +130,7 @@ def list_audits(include_archived: bool = False, user=Depends(get_current_user), 
 
 @router.post("/audits", status_code=status.HTTP_201_CREATED, summary="Create an audit")
 def create_audit(body: AuditCreate, request: Request, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    _can_write(user)
+    _can_write(user, "audit.manage")
     if body.dataset_id:
         _dataset_meta(user, body.dataset_id, settings, request)
     try:
@@ -174,7 +173,7 @@ def get_workspace(audit_id: str, user=Depends(get_current_user), settings: Setti
 
 @router.patch("/audits/{audit_id}", summary="Rename, change period or thresholds, attach a dataset, archive")
 def update_audit(audit_id: str, body: AuditUpdate, request: Request, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    _can_write(user)
+    _can_write(user, "audit.manage")
     _audit(user, audit_id, settings)
     fields = body.model_dump(exclude_unset=True)
     clear = fields.pop("clear_period", False)
@@ -195,7 +194,7 @@ def update_audit(audit_id: str, body: AuditUpdate, request: Request, user=Depend
 
 @router.post("/audits/{audit_id}/runs", summary="Run the audit (or reuse an identical stored result)")
 def run_audit(audit_id: str, body: RunRequest, response: Response, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    _can_write(user)
+    _can_write(user, "audit.run")
     audit = _audit(user, audit_id, settings)
     if not audit.get("dataset_id"):
         raise HTTPException(status_code=409, detail="Import transactions into this audit before running it.")
@@ -236,7 +235,7 @@ def _completed_run(settings: Settings, user: dict, audit_id: str, run_id: Option
 
 @router.post("/audits/{audit_id}/findings/{finding_id}/review", summary="Record a review decision (kept in the audit trail)")
 def review_finding(audit_id: str, finding_id: str, body: ReviewAction, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    _can_write(user)
+    _can_write(user, "finding.respond" if body.action in permissions.RESPONSE_ACTIONS else "finding.decide")
     audit = _audit(user, audit_id, settings)
     run = _completed_run(settings, user, audit_id)
     finding = next((f for f in run["result"]["findings"] if f["finding_id"] == finding_id), None)
@@ -399,7 +398,7 @@ def audit_reconciliation(audit_id: str, user=Depends(get_current_user), settings
 
 @router.post("/audits/{audit_id}/reports", status_code=status.HTTP_201_CREATED, summary="Generate (or reuse) a report from the stored result")
 def create_report(audit_id: str, body: ReportCreate, response: Response, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    _can_write(user)
+    _can_write(user, "report.export")
     audit = _audit(user, audit_id, settings)
     run = _completed_run(settings, user, audit_id, body.run_id)
     meta = {}
@@ -431,7 +430,7 @@ def _audit_for_dataset(settings: Settings, user: dict, meta: Dict[str, Any]) -> 
 @router.post("/datasets/{dataset_id}/audits", summary="Run (or reuse) an audit of a dataset (legacy; prefer /audits/{id}/runs)")
 def start_dataset_audit(dataset_id: str, body: AuditRequest, response: Response, request: Request,
                         user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    _can_write(user)
+    _can_write(user, "audit.run")
     meta = _dataset_meta(user, dataset_id, settings, request)
     audit = _audit_for_dataset(settings, user, meta)
     config = {"supporting_documents": body.supporting_documents, "policy_checks": body.policy_checks}

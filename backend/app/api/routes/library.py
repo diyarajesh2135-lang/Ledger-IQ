@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 
 from app import db
@@ -15,9 +15,11 @@ from app.audit import report, store, workspace
 from app.audit.engine import ensure_flags
 from app.config import Settings, get_settings
 from app.db import connect
+from app.dependencies import permissions
 from app.dependencies.security import get_current_user, require_admin
+from app.models.security_schemas import InvitationCreate
 from app.imports.service import ensure_transactions
-from app.services import auth_service, dataset_store
+from app.services import auth_service, dataset_store, security_logging_service
 from app.services.llm_provider import get_llm_provider
 
 router = APIRouter(tags=["Library"])
@@ -153,11 +155,39 @@ def transactions(user=Depends(get_current_user), settings: Settings = Depends(ge
 
 @router.get("/organisation", summary="Your organisation and its members")
 def organisation(user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    members = [auth_service._safe_user(u) for u in auth_service._load_users(settings) if u.get("organization_id") == user["organization_id"]]
+    members = auth_service.list_members(user["organization_id"], settings)
     return {"organization_id": user["organization_id"], "current_user": auth_service._safe_user(user),
-            "members": sorted(members, key=lambda m: m["created_at"]),
-            "roles": {"ADMIN": "Full access including security and diagnostics.", "ACCOUNTANT": "Import, run audits, review findings, generate reports.",
-                      "CA_AUDITOR": "Import, run audits, review findings, generate reports."}}
+            "members": members,
+            "roles": {"ADMIN": "Everything, including members, invitations, security and diagnostics.",
+                      "ACCOUNTANT": "Import data, map ledgers, run audits, respond to findings, export reports.",
+                      "CA_AUDITOR": "Run audits, decide on findings, approve policy limits, export reports."},
+            "permissions": {role: permissions.permissions_for(role) for role in auth_service.ROLES}}
+
+
+@router.get("/organisation/invitations", summary="Invitations issued for your organisation (administrators)")
+def invitations(user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> List[Dict[str, Any]]:
+    permissions.require(user, "members.manage", "Only administrators can manage invitations.")
+    return auth_service.list_invitations(user["organization_id"], settings)
+
+
+@router.post("/organisation/invitations", status_code=status.HTTP_201_CREATED,
+             summary="Invite someone to your organisation with a fixed role; the code is shown once")
+def create_invitation(body: InvitationCreate, request: Request, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
+    permissions.require(user, "members.manage", "Only administrators can invite members.")
+    record = auth_service.create_invitation(user["organization_id"], body.role.value, user.get("email"), body.email, body.expires_in_days, settings)
+    security_logging_service.record_event("INVITATION_CREATED", user=user, result="ALLOWED", reason="invitation issued",
+                                          metadata={"role": record["role"], "invitation_id": record["invitation_id"]}, request=request, settings=settings)
+    return record
+
+
+@router.delete("/organisation/invitations/{invitation_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None,
+               summary="Revoke an unused invitation")
+def revoke_invitation(invitation_id: str, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> None:
+    permissions.require(user, "members.manage", "Only administrators can revoke invitations.")
+    try:
+        auth_service.revoke_invitation(user["organization_id"], invitation_id, settings)
+    except auth_service.AppError as exc:
+        raise HTTPException(status_code=404, detail=exc.message) from exc
 
 
 @router.get("/diagnostics", summary="Technical status (administrators)")

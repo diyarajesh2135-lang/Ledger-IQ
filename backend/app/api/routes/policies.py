@@ -9,11 +9,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.audit import policy_rules, workspace
 from app.audit.models import PolicyRuleDecision, PolicyRuleRevision
 from app.config import Settings, get_settings
+from app.dependencies import permissions
 from app.dependencies.security import get_current_user
 from app.services import knowledge_base
 
 router = APIRouter(tags=["Policies"])
-WRITE_ROLES = ("ADMIN", "ACCOUNTANT", "CA_AUDITOR")
 
 
 def _doc(user: dict, document_id: str, settings: Settings) -> Dict[str, Any]:
@@ -59,15 +59,13 @@ def get_policy(document_id: str, user=Depends(get_current_user), settings: Setti
 
 @router.post("/policies/{document_id}/extract", summary="Re-run rule extraction for a document (keeps existing decisions)")
 def extract(document_id: str, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> List[Dict[str, Any]]:
-    if user.get("role") not in WRITE_ROLES:
-        raise HTTPException(status_code=403, detail="Your role cannot change policy rules.")
+    permissions.require(user, "policy.upload", "Your role cannot change policy rules.")
     return policy_rules.extract_for_document(settings, user["organization_id"], _doc(user, document_id, settings))
 
 
 @router.post("/policy-rules/{rule_id}/decision", summary="Approve, reject or reopen a proposed policy rule")
 def decide(rule_id: str, body: PolicyRuleDecision, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    if user.get("role") not in WRITE_ROLES:
-        raise HTTPException(status_code=403, detail="Your role cannot change policy rules.")
+    permissions.require(user, "policy.approve", "Only administrators and CA auditors can approve or change policy rules.")
     status_ = {"approve": "approved", "reject": "rejected", "reopen": "proposed"}[body.decision]
     try:
         rule = workspace.set_policy_rule_status(settings, user["organization_id"], rule_id, status_, user.get("email"), body.note)
@@ -79,8 +77,7 @@ def decide(rule_id: str, body: PolicyRuleDecision, user=Depends(get_current_user
 
 @router.put("/policy-rules/{rule_id}", summary="Correct a rule's limits (creates a new approved version)")
 def revise(rule_id: str, body: PolicyRuleRevision, user=Depends(get_current_user), settings: Settings = Depends(get_settings)) -> Dict[str, Any]:
-    if user.get("role") not in WRITE_ROLES:
-        raise HTTPException(status_code=403, detail="Your role cannot change policy rules.")
+    permissions.require(user, "policy.approve", "Only administrators and CA auditors can approve or change policy rules.")
     try:
         rule = workspace.revise_policy_rule(settings, user["organization_id"], rule_id, lower=body.lower_amount, upper=body.upper_amount,
                                             requirement=body.requirement, actor=user.get("email"), note=body.note)
