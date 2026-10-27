@@ -32,12 +32,14 @@ def pdf_text_layer(content: bytes) -> Optional[List[OCRResult]]:
 def ocr_status() -> dict:
     """Whether image OCR can run here, without loading the (large) model."""
     import importlib.util
+    from app.config import get_settings
+    preprocessing = get_settings().OCR_PREPROCESSING
     missing = [name for name in ("paddleocr", "paddle") if importlib.util.find_spec(name) is None]
     if missing:
-        return {"available": False, "engine": "paddleocr", "pdf_text_layer": True,
+        return {"available": False, "engine": "paddleocr", "pdf_text_layer": True, "preprocessing": preprocessing,
                 "reason": f"PaddleOCR is not installed ({', '.join(missing)} missing). Images and scanned PDFs cannot be read; "
                           "digital PDFs are read from their text layer. Install backend/requirements-ocr.txt to enable OCR."}
-    return {"available": True, "engine": "paddleocr", "pdf_text_layer": True,
+    return {"available": True, "engine": "paddleocr", "pdf_text_layer": True, "preprocessing": preprocessing,
             "reason": "PaddleOCR is installed. The model is downloaded on first use if it is not cached."}
 
 

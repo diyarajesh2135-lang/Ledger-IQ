@@ -134,6 +134,7 @@ async def upload_invoice(file: UploadFile = File(...), request: Request = None, 
     record = {"invoice_id": invoice_id, "filename": filename, "organization_id": user.get("organization_id"),
               "uploaded_at": datetime.now(timezone.utc).isoformat(), "uploaded_by": user.get("email"), "status": status.value,
               "file_sha256": digest, "file_extension": extension, "text_source": ocr_results[0].engine if ocr_results else None,
+              "preprocessing": settings.OCR_PREPROCESSING if ocr_results and ocr_results[0].engine != "pdf_text_layer" else None,
               "ocr": [item.model_dump() for item in ocr_results], "extracted": extracted.model_dump(), "validation": validation.model_dump(),
               "duplicate": duplicate.model_dump(), "history": []}
 

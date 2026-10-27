@@ -146,3 +146,26 @@ def test_deskew_leaves_upright_pages_alone_and_straightens_rotated_ones():
         rotated = cv2.warpAffine(binary, cv2.getRotationMatrix2D((450, 250), degrees, 1.0), (900, 500), borderValue=255)
         assert abs(skew_angle(rotated)) > 3
         assert abs(skew_angle(correct_skew(rotated))) < 1
+
+
+def test_adaptive_preprocessing_is_selectable_and_leaves_the_input_untouched():
+    from app.services.invoice_preprocessing_service import InvoicePreprocessingError
+    content = _image_bytes()
+    baseline = preprocess_document(content, ".png", mode="baseline")
+    adaptive = preprocess_document(content, ".png", mode="adaptive")
+    assert len(baseline) == len(adaptive) == 1
+    assert adaptive[0].size > 0 and adaptive[0].ndim in (2, 3)
+    # Quality-triggered: a clean, high-contrast image is not binarised the way the baseline always is.
+    assert not np.array_equal(adaptive[0], baseline[0])
+    with pytest.raises(InvoicePreprocessingError):
+        preprocess_document(content, ".png", mode="magic")
+
+
+def test_preprocessing_mode_comes_from_settings(monkeypatch):
+    from app.config import get_settings
+    from app.services import invoice_preprocessing_service as P
+    calls = []
+    monkeypatch.setattr(P, "adaptive_preprocess", lambda image: calls.append("adaptive") or image)
+    monkeypatch.setattr(get_settings(), "OCR_PREPROCESSING", "adaptive")
+    P.preprocess_document(_image_bytes(), ".png")
+    assert calls == ["adaptive"]

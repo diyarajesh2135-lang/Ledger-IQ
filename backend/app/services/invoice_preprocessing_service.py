@@ -80,10 +80,33 @@ def preprocess_image(image: np.ndarray) -> np.ndarray:
     return correct_skew(threshold_image(contrasted))
 
 
-def preprocess_document(content: bytes, extension: str) -> List[np.ndarray]:
+PREPROCESSING_MODES = ("baseline", "adaptive")
+
+
+def adaptive_preprocess(image: np.ndarray) -> np.ndarray:
+    """Phase 9D quality-triggered preprocessing (experiments/ocr_phase9d/adaptive.py): each
+    transform runs only when a measured quality problem calls for it; the input is not mutated.
+    Evaluated on 100 real CORD v2 receipts: CER -16.3 pp vs the baseline, ~71% more latency
+    (docs/phase9e2/PHASE9E2_RESULTS_REPORT.md)."""
+    from experiments.ocr_phase9d.adaptive import AdaptiveConfig, adaptive_preprocess_image
+    return adaptive_preprocess_image(image, AdaptiveConfig(measure_quality_after=False)).processed_image
+
+
+def _prepare(image: np.ndarray, mode: str) -> np.ndarray:
+    return adaptive_preprocess(image) if mode == "adaptive" else preprocess_image(image)
+
+
+def preprocess_document(content: bytes, extension: str, mode: str | None = None) -> List[np.ndarray]:
+    """Pages ready for OCR. ``mode`` defaults to the OCR_PREPROCESSING setting (baseline | adaptive)."""
+    if mode is None:
+        from app.config import get_settings
+        mode = get_settings().OCR_PREPROCESSING
+    mode = (mode or "baseline").lower()
+    if mode not in PREPROCESSING_MODES:
+        raise InvoicePreprocessingError(f"Unknown OCR_PREPROCESSING '{mode}'; use one of {', '.join(PREPROCESSING_MODES)}")
     extension = extension.lower()
     if extension in {".jpg", ".jpeg", ".png", ".tiff", ".bmp", ".webp"}:
-        return [preprocess_image(load_image(content))]
+        return [_prepare(load_image(content), mode)]
     if extension == ".pdf":
         try:
             from pdf2image import convert_from_bytes
@@ -95,6 +118,6 @@ def preprocess_document(content: bytes, extension: str) -> List[np.ndarray]:
         images = []
         for page in pages:
             image = cv2.cvtColor(np.asarray(page), cv2.COLOR_RGB2BGR)
-            images.append(preprocess_image(image))
+            images.append(_prepare(image, mode))
         return images
     raise InvoicePreprocessingError(f"Unsupported invoice extension: {extension}")

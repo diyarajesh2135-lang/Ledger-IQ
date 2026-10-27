@@ -86,6 +86,10 @@ class Settings(BaseSettings):
     LLM_MAX_POLICY_CHECKS: int = 10  # cap on AI policy interpretations per audit
     LLM_REASONING_EFFORT: Optional[str] = None  # e.g. "low" for reasoning models (gpt-6-luna, gpt-oss); sent only when set
 
+    # Invoice OCR image preprocessing: "baseline" (resize, denoise, CLAHE, Otsu, deskew) or
+    # "adaptive" (Phase 9D quality-triggered pipeline; lower CER on CORD v2, ~70% slower).
+    OCR_PREPROCESSING: str = "baseline"
+
     # Audit engine
     AUDIT_WORKERS: int = 2
     AUDIT_DOCUMENT_THRESHOLD_INR: float = 10_000.0  # supporting-document rule applies above this
